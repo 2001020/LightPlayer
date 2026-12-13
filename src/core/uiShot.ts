@@ -64,6 +64,21 @@ function endRailDrag() {
   document.querySelector(".rail-nav")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true }));
 }
 
+/**
+ * Makes the controls draw well outside their panels (a huge glow under the
+ * play button, a title-bar button and a sidebar link pushed out), as hover
+ * effects and animations do. The glass must not move: compare with the view before.
+ */
+function stressPanels(on: boolean) {
+  const style = (sel: string, css: Partial<CSSStyleDeclaration>) => {
+    const el = document.querySelector(sel) as HTMLElement | null;
+    if (el) for (const [k, v] of Object.entries(css)) (el.style as unknown as Record<string, string>)[k] = on ? (v as string) : "";
+  };
+  style(".transport .play-btn", { boxShadow: "0 40px 60px 20px rgba(0, 0, 0, 0.45)", transform: "scale(1.2)" });
+  style(".title-tools .icon-btn", { boxShadow: "0 30px 40px 10px rgba(0, 0, 0, 0.4)", transform: "translateY(10px)" });
+  style(".lib-side .lib-link", { boxShadow: "-30px 0 40px 10px rgba(0, 0, 0, 0.4)", transform: "translateX(-14px)" });
+}
+
 export async function runUiShot() {
   const mode = await api.uiShot().catch(() => null);
   if (!mode) return;
@@ -75,7 +90,8 @@ export async function runUiShot() {
   set({ netease: { ...useSettings.getState().netease, enabled: true }, sidebarCollapsed: false });
   const pass = (theme: ThemeMode): [string, () => void][] => [
     [`${theme}-library`, () => (useUI.setState({ page: "library", overlay: null }), useLibrary.setState({ nav: { view: "songs" } }), set({ theme, sidebarCollapsed: false }))],
-    [`${theme}-menu`, showMenu],
+    [`${theme}-stress`, () => stressPanels(true)],
+    [`${theme}-menu`, () => (stressPanels(false), showMenu())],
     [`${theme}-popover`, showPopover],
     [`${theme}-rail`, () => (closePopups(), set({ sidebarCollapsed: true }))],
     [`${theme}-rail-drag`, startRailDrag],
@@ -85,7 +101,7 @@ export async function runUiShot() {
   for (const [name, show] of [...pass("light"), ...pass("summer"), ...pass("dark")]) {
     show();
     await sleep(SETTLE_MS);
-    for (const sel of [".ctx-menu", ".popover", ".transport::before", ".lib-main", ".rail-lens", ".lib-side .lib-link.on", ".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
+    for (const sel of [".ctx-menu", ".popover", ".transport::before", ".lib-main", ".rail-lens", ".lib-side .lib-link.on", ".lib-side::before", ".rail-pill::before", ".title-tools::before", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
       if (document.querySelector(sel.split("::")[0])) log(`  ${probe(sel)}`);
     }
     const bar = document.querySelector(".transport")?.getBoundingClientRect();

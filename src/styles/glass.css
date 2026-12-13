@@ -5,45 +5,63 @@
    surface, shaped by its border-radius. */
 
 /* ---------------------------------------------------------------- surfaces */
-:root[data-glass="native"] .lib-side,
-:root[data-glass="native"] .rail-pill,
-:root[data-glass="native"] .title-tools,
-:root[data-glass="native"] .lib-main {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  -apple-visual-effect: -apple-system-glass-material;
-}
-
 /* One corner radius for every glass rectangle (sidebar, library panel,
    transport, menus); what sits inside is inset concentrically. */
 :root[data-glass="native"] {
   --glass-radius: 22px;
 }
-:root[data-glass="native"] .lib-main {
-  border-radius: var(--glass-radius);
-}
 
-/* The transport bar: the glass is a layer of its own behind the controls.
-   On the bar itself the material would cover the bar's whole compositing
-   layer, which the play button's glow stretches down to the window's edge. */
+/* Panels that hold controls: the glass is a layer of its own behind them.
+   The system sizes the material to the whole compositing layer of the
+   element that carries it, and that layer grows over anything its children
+   draw outside it (the play button's glow, a slider's tip, a lifted lens,
+   a spring animation), so on the panel itself the glass would jump about
+   as the controls are used. A child-less layer keeps the panel's own shape. */
+:root[data-glass="native"] .lib-side,
+:root[data-glass="native"] .rail-pill,
+:root[data-glass="native"] .title-tools,
 :root[data-glass="native"] .transport {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-radius: var(--glass-radius);
+  isolation: isolate;
 }
+/* (The transport is positioned already: relative, or fixed over a video.) */
+:root[data-glass="native"] .lib-side,
+:root[data-glass="native"] .rail-pill,
+:root[data-glass="native"] .title-tools {
+  position: relative;
+}
+:root[data-glass="native"] .lib-side::before,
+:root[data-glass="native"] .rail-pill::before,
+:root[data-glass="native"] .title-tools::before,
 :root[data-glass="native"] .transport::before {
   content: "";
   position: absolute;
-  inset: 0;
+  /* Over the border too: the panels keep a 1px transparent border. */
+  inset: -1px;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
+  -apple-visual-effect: -apple-system-glass-material;
+}
+:root[data-glass="native"] .lib-side::before {
+  inset: 0;
+}
+:root[data-glass="native"] .transport {
+  border-radius: var(--glass-radius);
+}
+
+/* The library panel clips what it holds, so it carries the glass itself. */
+:root[data-glass="native"] .lib-main {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: var(--glass-radius);
   -apple-visual-effect: -apple-system-glass-material;
 }
 
