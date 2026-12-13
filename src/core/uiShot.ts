@@ -6,6 +6,7 @@ import { api } from "../lib/ipc";
 import { useSettings, type ThemeMode } from "../stores/settings";
 import { useUI } from "../stores/player";
 import { glassSupported, useGlass } from "./glass";
+import { openMenuAt, sep } from "../components/ContextMenu";
 
 const HOLD_MS = 5000;
 const SETTLE_MS = 1500;
@@ -21,6 +22,31 @@ function probe(selector: string): string {
   return `${selector}: effect=${cs.getPropertyValue("-apple-visual-effect") || "none"} bg=${cs.backgroundColor} radius=${cs.borderRadius}`;
 }
 
+/** A menu like the library's, with its submenu open. */
+function showMenu() {
+  openMenuAt(window.innerWidth / 2 - 120, 140, [
+    { label: "播放", icon: "play" },
+    { label: "添加到歌单", icon: "plus", children: [{ label: "新建歌单…", icon: "plus" }, sep, { label: "收藏", raw: true }] },
+    sep,
+    { label: "刷新歌单", icon: "folder" },
+    { label: "删除", icon: "trash", danger: true },
+  ]);
+  setTimeout(() => {
+    const sub = [...document.querySelectorAll(".ctx-menu .item")].find((el) => el.textContent?.includes("添加到歌单"));
+    sub?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  }, 300);
+}
+
+/** Closes the menu, then opens the first pop-over in the transport bar. */
+function showPopover() {
+  closePopups();
+  (document.querySelector(".transport .popover-wrap > button") as HTMLElement | null)?.click();
+}
+
+function closePopups() {
+  document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+}
+
 export async function runUiShot() {
   const mode = await api.uiShot().catch(() => null);
   if (!mode) return;
@@ -31,14 +57,16 @@ export async function runUiShot() {
   set({ netease: { ...useSettings.getState().netease, enabled: true }, sidebarCollapsed: false });
   const pass = (theme: ThemeMode): [string, () => void][] => [
     [`${theme}-library`, () => (useUI.setState({ page: "library", overlay: null }), set({ theme, sidebarCollapsed: false }))],
-    [`${theme}-rail`, () => set({ sidebarCollapsed: true })],
+    [`${theme}-menu`, showMenu],
+    [`${theme}-popover`, showPopover],
+    [`${theme}-rail`, () => (closePopups(), set({ sidebarCollapsed: true }))],
     [`${theme}-settings-appearance`, () => useUI.setState({ overlay: "settings", settingsTab: "appearance" })],
     [`${theme}-settings-playback`, () => useUI.setState({ settingsTab: "playback" })],
   ];
   for (const [name, show] of [...pass("light"), ...pass("summer"), ...pass("dark")]) {
     show();
     await sleep(SETTLE_MS);
-    for (const sel of [".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
+    for (const sel of [".ctx-menu", ".popover", ".lib-side .lib-link.on", ".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
       if (document.querySelector(sel)) log(`  ${probe(sel)}`);
     }
     log(`view ${name}`);

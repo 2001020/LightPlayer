@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useKeepInWindow } from "./keepInWindow";
 
 export function Popover({
   trigger,
@@ -11,6 +12,8 @@ export function Popover({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  useKeepInWindow(pop, open);
   useEffect(() => {
     if (!open) return;
     const h = (e: MouseEvent) => {
@@ -27,7 +30,11 @@ export function Popover({
   return (
     <div className="popover-wrap" ref={ref}>
       {trigger(open, () => setOpen((o) => !o))}
-      {open && <div className={`popover ${down ? "down" : ""}`}>{children(() => setOpen(false))}</div>}
+      {open && (
+        <div ref={pop} className={`popover ${down ? "down" : ""}`}>
+          {children(() => setOpen(false))}
+        </div>
+      )}
     </div>
   );
 }

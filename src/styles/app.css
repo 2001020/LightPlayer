@@ -6090,6 +6090,12 @@ html.desktop-lyrics #root {
   --shadow: 0 10px 40px rgba(4, 10, 26, 0.45), 0 2px 8px rgba(4, 10, 26, 0.25);
   --halo: 0 1px 6px rgba(0, 0, 0, 0.4);
 }
+/* Concentric with that panel: its corners less the 6px inset. */
+:root[data-bg="image"] .lib-side .lib-link,
+:root[data-bg="weather"] .lib-side .lib-link,
+:root[data-bg="season"] .lib-side .lib-link {
+  border-radius: 10px;
+}
 :root[data-bg="season"] .panel,
 :root[data-bg="season"] .lib-side {
   backdrop-filter: blur(12px) saturate(1.25);

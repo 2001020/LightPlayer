@@ -52,13 +52,16 @@ function MenuList({ items, x, y, flipX }: { items: MenuItem[]; x: number; y: num
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
+    // The size it will have once open: the opening animation scales it down.
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
     let left = x;
     let top = y;
     // Submenus flip to the left of their parent when there is no room.
-    if (left + r.width > window.innerWidth - 6) left = flipX !== undefined ? flipX - r.width - 2 : window.innerWidth - r.width - 6;
-    if (top + r.height > window.innerHeight - 6) top = Math.max(6, window.innerHeight - r.height - 6);
-    setPos({ left: Math.max(6, left), top });
+    if (left + width > window.innerWidth - 6) left = flipX !== undefined ? flipX - width - 2 : window.innerWidth - width - 6;
+    if (top + height > window.innerHeight - 6) top = window.innerHeight - height - 6;
+    left = Math.max(6, Math.min(left, window.innerWidth - width - 6));
+    setPos({ left: Math.max(6, left), top: Math.max(6, top) });
   }, [x, y, flipX]);
 
   return (

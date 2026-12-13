@@ -9,6 +9,7 @@ import { activeSend, useLan } from "../stores/lan";
 import { loadNeteaseLiked, useNetease, useNeteaseLiked } from "../stores/netease";
 import { Icon, SkipIcon, type IconName } from "./Icon";
 import { Popover } from "./Popover";
+import { useKeepInWindow } from "./keepInWindow";
 import { togglePlaylist, usePlaylistShown } from "./PlaylistPanel";
 import { toggleComments } from "./CommentsPanel";
 import { setDesktopLyrics } from "../core/desktopLyrics";
@@ -82,7 +83,9 @@ function CompactVolume() {
   const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const leave = useRef<number | undefined>(undefined);
+  const pop = useRef<HTMLDivElement>(null);
   const open = hover || pinned;
+  useKeepInWindow(pop, open);
   useEffect(() => {
     if (!pinned) return;
     const h = (e: MouseEvent) => {
@@ -124,7 +127,7 @@ function CompactVolume() {
         <Icon name={volumeIcon(volume, muted)} />
       </button>
       {open && (
-        <div className="popover vol-pop">
+        <div ref={pop} className="popover vol-pop">
           <div className="vol-value">{muted ? "静音" : `${Math.round(volume * 100)}%`}</div>
           <Slider value={muted ? 0 : volume} max={1} live vertical onCommit={(v) => C.setVolume(v)} ariaLabel="音量" />
           <button className={`icon-btn small ${muted ? "active" : ""}`} onClick={C.toggleMute} {...tip(muted ? "取消静音" : "静音", "M")}>
