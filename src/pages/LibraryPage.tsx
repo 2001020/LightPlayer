@@ -165,8 +165,8 @@ function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
 /**
  * The collapsed sidebar's views. The selection is a lens, as in the system's
  * tab bars: at rest a soft fill under the chosen item; pressed, a lens of the
- * system's clear glass lifts over the icons (so the system refracts them),
- * follows the pointer and, let go, settles on the nearest item and opens it.
+ * system's clear glass lifts under the icons, follows the pointer and, let
+ * go, settles on the nearest item and opens it.
  * The keyboard uses the buttons as usual.
  *
  * The fill and the lens move by transform only, from a spring stepped each

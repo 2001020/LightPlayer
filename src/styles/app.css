@@ -3752,10 +3752,11 @@ kbd {
 .rail-nav.none .rail-fill {
   opacity: 0;
 }
-/* Over the icons, so what it is made of (styles/glass.css: the system's
-   clear glass) bends them. Made once; pressing only shows it. */
+/* Over the fill, under the icons: the system's glass (styles/glass.css)
+   covers what is under it, it cannot bend the page's own content. Made
+   once; pressing only shows it. */
 .rail-lens-at {
-  z-index: 2;
+  z-index: 0;
 }
 .rail-lens {
   display: block;

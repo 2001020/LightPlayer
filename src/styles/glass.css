@@ -108,8 +108,7 @@
 }
 
 /* The rail: the fill is the accent's tint; the lifted lens is the system's
-   clear glass (the regular one where clear does not exist), over the icons,
-   so the system itself refracts them. */
+   clear glass (the regular one where clear does not exist), under the icons. */
 :root[data-glass="native"] .rail-nav .rail-btn.on {
   background: transparent;
 }
