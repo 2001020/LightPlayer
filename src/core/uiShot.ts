@@ -1,0 +1,48 @@
+// CI screenshot run (LP_UI_SHOT set): walks through the views worth seeing,
+// one every few seconds, logging each so the workflow knows when to capture.
+// Nothing happens in normal use.
+
+import { api } from "../lib/ipc";
+import { useSettings, type ThemeMode } from "../stores/settings";
+import { useUI } from "../stores/player";
+import { glassSupported, useGlass } from "./glass";
+
+const HOLD_MS = 5000;
+const SETTLE_MS = 1500;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const log = (line: string) => void api.uiLog(line).catch(() => {});
+
+/** What the glass rules did to an element: its visual effect, background and radius. */
+function probe(selector: string): string {
+  const el = document.querySelector(selector);
+  if (!el) return `${selector}: absent`;
+  const cs = getComputedStyle(el);
+  return `${selector}: effect=${cs.getPropertyValue("-apple-visual-effect") || "none"} bg=${cs.backgroundColor} radius=${cs.borderRadius}`;
+}
+
+export async function runUiShot() {
+  const mode = await api.uiShot().catch(() => null);
+  if (!mode) return;
+  for (let i = 0; i < 80 && useGlass.getState().state === "pending"; i++) await sleep(100);
+  log(`glass state=${useGlass.getState().state} supports=${glassSupported()}`);
+  log(`agent ${navigator.userAgent}`);
+  const set = useSettings.getState().set;
+  set({ netease: { ...useSettings.getState().netease, enabled: true }, sidebarCollapsed: false });
+  const pass = (theme: ThemeMode): [string, () => void][] => [
+    [`${theme}-library`, () => (useUI.setState({ page: "library", overlay: null }), set({ theme, sidebarCollapsed: false }))],
+    [`${theme}-rail`, () => set({ sidebarCollapsed: true })],
+    [`${theme}-settings-appearance`, () => useUI.setState({ overlay: "settings", settingsTab: "appearance" })],
+    [`${theme}-settings-playback`, () => useUI.setState({ settingsTab: "playback" })],
+  ];
+  for (const [name, show] of [...pass("light"), ...pass("summer"), ...pass("dark")]) {
+    show();
+    await sleep(SETTLE_MS);
+    for (const sel of [".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
+      if (document.querySelector(sel)) log(`  ${probe(sel)}`);
+    }
+    log(`view ${name}`);
+    await sleep(HOLD_MS);
+  }
+  log("done");
+}

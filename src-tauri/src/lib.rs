@@ -13,6 +13,7 @@ mod plugins;
 mod nowplaying;
 mod file_assoc;
 mod fonts;
+mod glass;
 mod server;
 mod tools;
 mod desktop_lyrics;
@@ -187,6 +188,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            glass::glass_enable,
+            glass::ui_shot,
+            glass::ui_log,
             lan::commands::lan_configure,
             lan::commands::lan_status,
             lan::commands::lan_discover,

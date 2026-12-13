@@ -1,6 +1,8 @@
 // Application actions: wires the playback engine, stores and backend together.
 
 import { startUpkeep } from "./optimize";
+import { startGlass } from "./glass";
+import { runUiShot } from "./uiShot";
 import { open as openDialog, save as saveDialog } from "../lib/dialog";
 import { engine } from "./player/engine";
 import { startWeather } from "./weather/service";
@@ -1313,6 +1315,9 @@ export async function init() {
   });
   // Half-hourly background upkeep, so hours of playback stay smooth.
   startUpkeep(trimCache);
+  // Liquid Glass on macOS 26+, and the CI screenshot walk-through.
+  startGlass();
+  void runUiShot();
 
   // Menu bar icon, "keep running when the window is closed" and private mode.
   const syncBackground = (s: { runInBackground: boolean; trayShowTitle: boolean; privateMode: boolean }) =>

@@ -284,6 +284,36 @@ select:focus {
 :root[data-bg="weather"] .lyrics-head {
   text-shadow: var(--halo);
 }
+/* The tools on the right sit together in one capsule, like a toolbar group
+   on macOS (with Liquid Glass, the system's own glass: styles/glass.css). */
+.title-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel-solid) 62%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: var(--edge), 0 6px 16px -10px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-app-region: no-drag;
+}
+.title-tools .icon-btn {
+  width: 34px;
+  height: 28px;
+  border-radius: 14px;
+}
+.title-tools .icon-btn.active {
+  color: var(--accent-text);
+}
+.title-tools .icon-btn.active::after {
+  display: none;
+}
+.titlebar .side-toggle {
+  margin-left: 6px;
+}
 .titlebar .brand {
   font-weight: 600;
   letter-spacing: 0.2px;
@@ -3612,6 +3642,96 @@ kbd {
   flex-direction: column;
   min-height: 0;
   padding: 4px 2px;
+}
+/* Folded: the sidebar is a column of icons (styles/glass.css: system glass). */
+.library-page {
+  transition: grid-template-columns 0.32s var(--ease);
+}
+.library-page.collapsed {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.lib-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 2px 0 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.lib-rail::-webkit-scrollbar {
+  display: none;
+}
+.rail-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 5px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--edge), 0 8px 20px -12px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+}
+.rail-pill .rail-sep {
+  width: 18px;
+  height: 1px;
+  margin: 3px 0;
+  background: var(--border);
+}
+.rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.08s;
+}
+.rail-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.rail-btn:active {
+  transform: scale(0.92);
+}
+.rail-btn.on,
+.rail-btn.now {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.rail-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Library scan progress around the folder icon. */
+.rail-scan {
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--p), color-mix(in srgb, var(--accent) 18%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 14.5px, #000 15px);
+  mask: radial-gradient(circle, transparent 14.5px, #000 15px);
+  pointer-events: none;
+}
+@media (max-height: 640px) {
+  .rail-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .rail-scan {
+    -webkit-mask: radial-gradient(circle, transparent 12.5px, #000 13px);
+    mask: radial-gradient(circle, transparent 12.5px, #000 13px);
+  }
 }
 /* Over a picture the sidebar gets the same frosted surface as the content. */
 :root[data-bg="image"] .lib-side,

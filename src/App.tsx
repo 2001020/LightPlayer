@@ -34,6 +34,20 @@ import { usePlayer, useUI } from "./stores/player";
 import { useSettings } from "./stores/settings";
 import { activeLayout, useLayouts } from "./stores/layout";
 
+/** Folds the library sidebar into a column of icons and back. */
+function SidebarToggle() {
+  const collapsed = useSettings((s) => s.sidebarCollapsed);
+  return (
+    <button
+      className="icon-btn small side-toggle"
+      onClick={() => useSettings.getState().set({ sidebarCollapsed: !collapsed })}
+      {...tip(collapsed ? "展开侧栏" : "收起侧栏", "⌥⌘S")}
+    >
+      <Icon name="sidebarLeft" size={18} />
+    </button>
+  );
+}
+
 function Toasts() {
   const toasts = useUI((s) => s.toasts);
   return (
@@ -104,6 +118,7 @@ export default function App() {
         <div className="brand" data-tauri-drag-region>
           <span className="dot" /> LightPlayer
         </div>
+        {showLibrary && <SidebarToggle />}
         <div className="spacer" data-tauri-drag-region />
         {media && (
           <div className="now-title" data-lp-raw data-tauri-drag-region>
@@ -117,21 +132,24 @@ export default function App() {
             <Icon name="incognito" size={15} /> 无痕
           </button>
         )}
-        <button
-          className={`icon-btn ${page === "library" ? "active" : ""}`}
-          onClick={() => useUI.setState({ page: page === "library" ? "player" : "library" })}
-          {...tip(page === "library" ? "返回播放页" : "媒体库", "⌘L")}
-        >
-          <Icon name="library" />
-        </button>
-        <UpdateButton />
-        <AsrTasksButton />
-        <button className="icon-btn" onClick={C.openWithDialog} {...tip("打开文件", "⌘O")}>
-          <Icon name="folder" />
-        </button>
-        <button className="icon-btn" onClick={() => useUI.setState({ overlay: "settings" })} {...tip("设置", "⌘,")}>
-          <Icon name="settings" />
-        </button>
+        {/* One capsule of tools, like a toolbar group on macOS (system glass on macOS 26). */}
+        <div className="title-tools" data-lp="title-tools">
+          <button
+            className={`icon-btn ${page === "library" ? "active" : ""}`}
+            onClick={() => useUI.setState({ page: page === "library" ? "player" : "library" })}
+            {...tip(page === "library" ? "返回播放页" : "媒体库", "⌘L")}
+          >
+            <Icon name="library" />
+          </button>
+          <UpdateButton />
+          <AsrTasksButton />
+          <button className="icon-btn" onClick={C.openWithDialog} {...tip("打开文件", "⌘O")}>
+            <Icon name="folder" />
+          </button>
+          <button className="icon-btn" onClick={() => useUI.setState({ overlay: "settings" })} {...tip("设置", "⌘,")}>
+            <Icon name="settings" />
+          </button>
+        </div>
         <WindowControls />
       </header>
       <main className="main" data-lp="main">
