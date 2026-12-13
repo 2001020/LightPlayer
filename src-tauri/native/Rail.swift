@@ -47,7 +47,7 @@ struct RailState: Decodable, Equatable {
     }
 }
 
-typealias RailSelect = @convention(c) (Int32) -> Void
+public typealias RailSelect = @convention(c) (Int32) -> Void
 nonisolated(unsafe) var railSelect: RailSelect?
 
 @MainActor
