@@ -47,8 +47,18 @@ fetch() {
 case "$TRIPLE" in
   x86_64-pc-windows-msvc)
     fetch "$BASE/aria2-$VER-win-64bit-build1.zip" "$tmp/aria2.zip" "$WIN64_SHA256"
-    unzip -q -j "$tmp/aria2.zip" "*/aria2c.exe" -d "$tmp"
-    mv "$tmp/aria2c.exe" "$OUT"
+    mkdir -p "$tmp/zip"
+    # Newer Windows runner images have no unzip: Windows' own tar reads zip files.
+    if command -v unzip >/dev/null 2>&1; then
+      unzip -q "$tmp/aria2.zip" -d "$tmp/zip"
+    elif [[ -n "${SYSTEMROOT:-}" && -x "$(cygpath -u "$SYSTEMROOT" 2>/dev/null)/System32/tar.exe" ]]; then
+      "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$tmp/aria2.zip")" -C "$(cygpath -w "$tmp/zip")"
+    else
+      7z x -y -o"$(cygpath -w "$tmp/zip" 2>/dev/null || echo "$tmp/zip")" "$(cygpath -w "$tmp/aria2.zip" 2>/dev/null || echo "$tmp/aria2.zip")" >/dev/null
+    fi
+    exe="$(find "$tmp/zip" -name aria2c.exe | head -1)"
+    [[ -n "$exe" ]] || { echo "error: aria2c.exe not found in the zip" >&2; exit 1; }
+    mv "$exe" "$OUT"
     ;;
   aarch64-apple-darwin | x86_64-apple-darwin)
     fetch "$BASE/aria2-$VER.tar.xz" "$tmp/aria2.tar.xz" "$SRC_SHA256"
