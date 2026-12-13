@@ -107,15 +107,16 @@
   color: var(--accent-text);
 }
 
-/* The rail's lens: the accent's tint at rest; lifted, the system's clear
-   glass (the frosted material where the clear one does not exist). */
+/* The rail: the fill is the accent's tint; the lifted lens is the system's
+   clear glass (the regular one where clear does not exist), over the icons,
+   so the system itself refracts them. */
 :root[data-glass="native"] .rail-nav .rail-btn.on {
   background: transparent;
 }
-:root[data-glass="native"] .rail-lens {
+:root[data-glass="native"] .rail-fill {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
-:root[data-glass="native"] .rail-lens.pressed {
+:root[data-glass="native"] .rail-lens {
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
@@ -187,9 +188,15 @@
   color: var(--danger, #e5484d);
 }
 
-/* ---------------------------------------------------------------- settings and dialogs */
-:root[data-glass="native"] .dialog .btn:not(.primary):not(.ghost),
-:root[data-glass="native"] .dialog .seg,
+/* ---------------------------------------------------------------- text buttons */
+/* Every button with text, on every page and in every dialog, is a glass
+   capsule, as buttons are on macOS 26: plain and quiet ones on the glass
+   itself, the main action on glass tinted with the accent. Segmented
+   controls and tab strips are glass tracks with the same corners. */
+:root[data-glass="native"] .btn:not(.primary),
+:root[data-glass="native"] .seg,
+:root[data-glass="native"] .tabs,
+:root[data-glass="native"] button.chip,
 :root[data-glass="native"] .dialog select,
 :root[data-glass="native"] .dialog header .icon-btn,
 :root[data-glass="native"] .settings nav button.on,
@@ -197,35 +204,113 @@
   background: transparent;
   border-color: transparent;
   box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   -apple-visual-effect: -apple-system-glass-material;
 }
+:root[data-glass="native"] .btn,
+:root[data-glass="native"] .seg,
+:root[data-glass="native"] .tabs,
+:root[data-glass="native"] button.chip {
+  text-shadow: none;
+}
 
-/* Capsules, as buttons are on macOS 26. */
-:root[data-glass="native"] .dialog .btn,
-:root[data-glass="native"] .dialog select,
-:root[data-glass="native"] .dialog .seg,
-:root[data-glass="native"] .dialog .seg button {
+/* The main action: the glass and an accent tint over it are layers of
+   their own behind the label (the system draws the element's own content
+   over its material, so a background would hide the glass). */
+:root[data-glass="native"] .btn.primary {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-glass="native"] .btn.primary::before,
+:root[data-glass="native"] .btn.primary::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+:root[data-glass="native"] .btn.primary::before {
+  -apple-visual-effect: -apple-system-glass-material;
+}
+:root[data-glass="native"] .btn.primary::after {
+  background: color-mix(in srgb, var(--accent) 88%, transparent);
+  transition: background 0.15s;
+}
+:root[data-glass="native"] .btn.primary:hover {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-glass="native"] .btn.primary:hover::after {
+  background: color-mix(in srgb, var(--accent-hover) 92%, transparent);
+}
+
+/* One shape: capsules. */
+:root[data-glass="native"] .btn,
+:root[data-glass="native"] .btn.large,
+:root[data-glass="native"] .seg,
+:root[data-glass="native"] .seg button,
+:root[data-glass="native"] .tabs,
+:root[data-glass="native"] .tabs button,
+:root[data-glass="native"] button.chip,
+:root[data-glass="native"] .dialog select {
   border-radius: 999px;
 }
-:root[data-glass="native"] .dialog .btn {
+:root[data-glass="native"] .btn {
   padding: 0 14px;
 }
-:root[data-glass="native"] .dialog .btn.small {
+:root[data-glass="native"] .btn.small,
+:root[data-glass="native"] .le-add .btn.small {
   padding: 0 11px;
 }
-:root[data-glass="native"] .dialog .btn:not(.primary):not(.ghost):hover {
-  background: transparent;
-  filter: brightness(1.04);
+:root[data-glass="native"] .btn.large {
+  padding: 0 20px;
 }
-:root[data-glass="native"] .dialog .btn.danger {
+
+/* Glass keys light up rather than lift. */
+:root[data-glass="native"] .btn:not(.primary):hover,
+:root[data-glass="native"] .btn.ghost:hover,
+:root[data-glass="native"] button.chip:hover {
+  background: transparent;
+  box-shadow: none;
+  filter: brightness(1.05);
+}
+:root[data-glass="native"] .btn:hover {
+  transform: none;
+}
+:root[data-glass="native"] .btn:active,
+:root[data-glass="native"] .btn.ghost:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+:root[data-glass="native"] .btn:disabled {
+  transform: none;
+  filter: none;
+}
+:root[data-glass="native"] .btn.danger {
   color: var(--danger);
 }
 
-/* Segmented controls: a glass track, the chosen segment a tinted lens. */
-:root[data-glass="native"] .dialog .seg {
+/* Over a video the back button is glass as well, not a dark chip. */
+:root[data-glass="native"] .stage.is-video .back-btn,
+:root[data-glass="native"] .stage.is-video .back-btn:hover {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--text);
+}
+
+/* Segmented controls and tab strips: a glass track, the chosen one a tinted lens. */
+:root[data-glass="native"] .seg,
+:root[data-glass="native"] .tabs {
   padding: 3px;
 }
-:root[data-glass="native"] .dialog .seg button.on {
+:root[data-glass="native"] .seg button.on,
+:root[data-glass="native"] .tabs button.on {
   background: color-mix(in srgb, var(--text) 13%, transparent);
   box-shadow: none;
   color: var(--text);

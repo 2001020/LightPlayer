@@ -49,18 +49,34 @@ function closePopups() {
   document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
 }
 
-/** Presses the rail's selection and drags it two icons down, holding it there. */
+/**
+ * Presses the rail's selection and drags it to halfway between the next two
+ * icons, holding it there: the lens covers one icon and part of another,
+ * which the system's glass should bend.
+ */
 function startRailDrag() {
+  const btns = [...document.querySelectorAll(".rail-nav .rail-btn")];
   const btn = document.querySelector(".rail-nav .rail-btn.on");
-  if (!btn) return;
+  if (!btn || btns.length < 3) return;
   const r = btn.getBoundingClientRect();
+  const pitch = btns[1].getBoundingClientRect().top - btns[0].getBoundingClientRect().top;
   const at = (type: string, y: number) =>
     btn.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true, clientX: r.left + r.width / 2, clientY: y }));
-  at("pointerdown", r.top + r.height / 2);
-  for (let i = 1; i <= 8; i++) at("pointermove", r.top + r.height / 2 + i * 10);
+  const y0 = r.top + r.height / 2;
+  at("pointerdown", y0);
+  for (let i = 1; i <= 12; i++) at("pointermove", y0 + (pitch * 1.5 * i) / 12);
+}
+
+/** The held lens with the regular glass in place of the clear one, to compare. */
+function railLensRegular(on: boolean) {
+  const lens = document.querySelector(".rail-lens") as HTMLElement | null;
+  if (!lens) return;
+  if (on) lens.style.setProperty("-apple-visual-effect", "-apple-system-glass-material");
+  else lens.style.removeProperty("-apple-visual-effect");
 }
 
 function endRailDrag() {
+  railLensRegular(false);
   document.querySelector(".rail-nav")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true }));
 }
 
@@ -79,6 +95,29 @@ function stressPanels(on: boolean) {
   style(".lib-side .lib-link", { boxShadow: "-30px 0 40px 10px rgba(0, 0, 0, 0.4)", transform: "translateX(-14px)" });
 }
 
+const PROBES = [
+  ".ctx-menu",
+  ".popover",
+  ".transport::before",
+  ".lib-main",
+  ".rail-lens",
+  ".rail-fill",
+  ".lib-side .lib-link.on",
+  ".lib-side::before",
+  ".rail-pill::before",
+  ".title-tools::before",
+  ".lib-main .btn.primary::before",
+  ".lib-main .btn.primary::after",
+  ".lib-main .btn:not(.primary)",
+  ".btn.primary.large::after",
+  ".btn.large:not(.primary)",
+  ".back-btn",
+  ".dialog .seg",
+  ".dialog .btn",
+  ".dialog .switch",
+  ".dialog select",
+];
+
 export async function runUiShot() {
   const mode = await api.uiShot().catch(() => null);
   if (!mode) return;
@@ -95,15 +134,19 @@ export async function runUiShot() {
     [`${theme}-popover`, showPopover],
     [`${theme}-rail`, () => (closePopups(), set({ sidebarCollapsed: true }))],
     [`${theme}-rail-drag`, startRailDrag],
+    [`${theme}-rail-drag-regular`, () => railLensRegular(true)],
     [`${theme}-settings-appearance`, () => (endRailDrag(), useUI.setState({ overlay: "settings", settingsTab: "appearance" }))],
     [`${theme}-settings-playback`, () => useUI.setState({ settingsTab: "playback" })],
+    [`${theme}-player`, () => useUI.setState({ overlay: null, page: "player" })],
   ];
   for (const [name, show] of [...pass("light"), ...pass("summer"), ...pass("dark")]) {
     show();
     await sleep(SETTLE_MS);
-    for (const sel of [".ctx-menu", ".popover", ".transport::before", ".lib-main", ".rail-lens", ".lib-side .lib-link.on", ".lib-side::before", ".rail-pill::before", ".title-tools::before", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
+    for (const sel of PROBES) {
       if (document.querySelector(sel.split("::")[0])) log(`  ${probe(sel)}`);
     }
+    const lens = document.querySelector(".rail-lens") as HTMLElement | null;
+    if (lens) log(`  rail lens at=${(lens.parentElement as HTMLElement).style.transform} opacity=${getComputedStyle(lens).opacity}`);
     const bar = document.querySelector(".transport")?.getBoundingClientRect();
     if (bar) log(`  transport bottom=${Math.round(bar.bottom)} window=${innerHeight}`);
     log(`view ${name}`);

@@ -164,79 +164,155 @@ function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
  */
 /**
  * The collapsed sidebar's views. The selection is a lens, as in the system's
- * tab bars: pressing lifts it as clear glass over the item under the pointer,
- * dragging moves it, and letting go settles it on the nearest item and opens
- * that view. The keyboard uses the buttons as usual.
+ * tab bars: at rest a soft fill under the chosen item; pressed, a lens of the
+ * system's clear glass lifts over the icons (so the system refracts them),
+ * follows the pointer and, let go, settles on the nearest item and opens it.
+ * The keyboard uses the buttons as usual.
+ *
+ * The fill and the lens move by transform only, from a spring stepped each
+ * frame: React renders on press, release and when the nearest item changes,
+ * never per pointer move, and the glass is made once and only shown.
  */
+type RailGeom = { slots: { top: number; left: number; size: number }[]; lensW: number; lensH: number };
+
 function RailNav() {
   const nav = useLibrary((s) => s.nav);
   const pill = useRef<HTMLDivElement>(null);
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
-  const [slots, setSlots] = useState<{ top: number; left: number; size: number }[]>([]);
-  const [lensTop, setLensTop] = useState<number | null>(null);
-  const pressTop = useRef<number | null>(null);
+  const fill = useRef<HTMLSpanElement>(null);
+  const lens = useRef<HTMLSpanElement>(null);
+  const [geom, setGeom] = useState<RailGeom | null>(null);
+  const geomRef = useRef<RailGeom | null>(null);
+  const [pressed, setPressed] = useState(false);
+  const [hot, setHot] = useState(-1);
   const pointer = useRef<number | null>(null);
+  const aim = useRef(0);
   const swallow = useRef(false);
+  const spring = useRef({ y: 0, v: 0, to: 0, held: false, raf: 0, last: 0, placed: false });
   const active = NAV.findIndex((n) => isActive(nav, n.view));
+
+  const paint = (y: number) => {
+    const t = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+    if (fill.current) fill.current.style.transform = t;
+    if (lens.current) lens.current.style.transform = t;
+  };
+  const step = (now: number) => {
+    const s = spring.current;
+    const dt = Math.min(1 / 30, Math.max(0, (now - s.last) / 1000));
+    s.last = now;
+    // Held: close behind the pointer. Let go: a softer spring with a little overshoot.
+    const k = s.held ? 1500 : 520;
+    const c = 2 * Math.sqrt(k) * (s.held ? 0.9 : 0.62);
+    s.v += (k * (s.to - s.y) - c * s.v) * dt;
+    s.y += s.v * dt;
+    if (!s.held && Math.abs(s.to - s.y) < 0.25 && Math.abs(s.v) < 4) {
+      s.y = s.to;
+      s.v = 0;
+      s.raf = 0;
+      paint(s.y);
+      return;
+    }
+    paint(s.y);
+    s.raf = requestAnimationFrame(step);
+  };
+  const moveTo = (to: number) => {
+    const s = spring.current;
+    s.to = to;
+    if (!s.placed || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      s.placed = true;
+      s.y = to;
+      s.v = 0;
+      paint(to);
+      return;
+    }
+    if (!s.raf) {
+      s.last = performance.now();
+      s.raf = requestAnimationFrame(step);
+    }
+  };
+  useEffect(() => () => cancelAnimationFrame(spring.current.raf), []);
 
   useLayoutEffect(() => {
     const el = pill.current;
     if (!el) return;
-    const measure = () => setSlots(btns.current.map((b) => ({ top: b?.offsetTop ?? 0, left: b?.offsetLeft ?? 0, size: b?.offsetHeight ?? 0 })));
+    const measure = () => {
+      const slots = btns.current.map((b) => ({ top: b?.offsetTop ?? 0, left: b?.offsetLeft ?? 0, size: b?.offsetHeight ?? 0 }));
+      // The lifted lens: wider than the pill and taller than an item, as the system's.
+      const g = { slots, lensW: el.clientWidth + 8, lensH: (slots[0]?.size ?? 0) + 16 };
+      geomRef.current = g;
+      setGeom(g);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  const nearest = (top: number) =>
-    slots.reduce((best, s, i) => (Math.abs(s.top - top) < Math.abs(slots[best].top - top) ? i : best), 0);
-  /** The lens's top for a pointer at clientY, kept between the first and last item. */
+  // At rest the fill glides to the open view (however it was opened).
+  useLayoutEffect(() => {
+    const g = geom;
+    if (!g?.slots.length || pointer.current !== null) return;
+    moveTo(g.slots[Math.max(0, active)].top);
+  }, [geom, active]);
+
+  const nearest = (top: number) => {
+    const slots = geomRef.current?.slots ?? [];
+    return slots.reduce((best, s, i) => (Math.abs(s.top - top) < Math.abs(slots[best].top - top) ? i : best), 0);
+  };
+  /** The lens's top for a pointer at clientY: between the first and last item, with a little give past them. */
   const topAt = (clientY: number) => {
     const el = pill.current!;
+    const { slots } = geomRef.current!;
     const y = clientY - el.getBoundingClientRect().top - el.clientTop - slots[0].size / 2;
-    return Math.max(slots[0].top, Math.min(slots[slots.length - 1].top, y));
+    const lo = slots[0].top;
+    const hi = slots[slots.length - 1].top;
+    const give = (d: number) => Math.min(8, d * 0.25);
+    return y < lo ? lo - give(lo - y) : y > hi ? hi + give(y - hi) : y;
   };
-  const place = (top: number) => {
-    pressTop.current = top;
-    setLensTop(top);
+  const follow = (top: number) => {
+    aim.current = top;
+    moveTo(top);
+    setHot(nearest(top));
   };
   const release = (open: boolean) => {
     if (pointer.current === null) return;
     pointer.current = null;
-    const top = pressTop.current;
-    pressTop.current = null;
-    setLensTop(null);
+    const i = nearest(aim.current);
+    spring.current.held = false;
+    setPressed(false);
+    setHot(-1);
     // The click that follows the press: the view is already open.
     swallow.current = true;
     window.setTimeout(() => (swallow.current = false), 80);
-    if (open && top !== null) {
-      const i = nearest(top);
-      if (i !== active) go({ view: NAV[i].view });
-    }
+    const slots = geomRef.current!.slots;
+    if (open && i !== active) {
+      moveTo(slots[i].top);
+      go({ view: NAV[i].view });
+    } else moveTo(slots[Math.max(0, active)].top);
   };
 
-  const pressed = lensTop !== null;
-  const target = pressed ? nearest(lensTop) : active;
-  const lens = pressed ? lensTop : active >= 0 ? slots[active]?.top : undefined;
+  const target = pressed ? hot : active;
+  const first = geom?.slots[0];
   return (
     <div
       ref={pill}
-      className={`rail-pill rail-nav ${pressed ? "pressed" : ""}`}
+      className={`rail-pill rail-nav ${pressed ? "pressed" : ""} ${active < 0 ? "none" : ""}`}
       onPointerDown={(e) => {
-        if (e.button !== 0 || !slots.length) return;
+        if (e.button !== 0 || !geomRef.current?.slots.length) return;
         pointer.current = e.pointerId;
         try {
           pill.current?.setPointerCapture(e.pointerId);
         } catch {
           // A synthetic or already released pointer: follow it without capture.
         }
+        spring.current.held = true;
+        setPressed(true);
         // The lens lifts over the item pressed, then follows the pointer.
-        place(slots[nearest(topAt(e.clientY))].top);
+        follow(geomRef.current.slots[nearest(topAt(e.clientY))].top);
       }}
       onPointerMove={(e) => {
         if (pointer.current !== e.pointerId) return;
-        place(topAt(e.clientY));
+        follow(topAt(e.clientY));
       }}
       onPointerUp={(e) => pointer.current === e.pointerId && release(true)}
       onPointerCancel={(e) => pointer.current === e.pointerId && release(false)}
@@ -248,12 +324,7 @@ function RailNav() {
         e.preventDefault();
       }}
     >
-      {lens !== undefined && slots.length > 0 && (
-        <span
-          className={`rail-lens ${pressed ? "pressed" : ""}`}
-          style={{ top: lens, left: slots[0].left, width: slots[0].size, height: slots[0].size }}
-        />
-      )}
+      {first && <span ref={fill} className="rail-fill" style={{ left: first.left, width: first.size, height: first.size }} />}
       {NAV.map((n, i) => (
         <button
           key={n.view}
@@ -267,6 +338,20 @@ function RailNav() {
           <Icon name={n.icon} size={18} />
         </button>
       ))}
+      {first && geom && (
+        <span
+          ref={lens}
+          className="rail-lens-at"
+          style={{
+            left: first.left + first.size / 2 - geom.lensW / 2,
+            top: first.size / 2 - geom.lensH / 2,
+            width: geom.lensW,
+            height: geom.lensH,
+          }}
+        >
+          <span className="rail-lens" style={{ borderRadius: Math.min(geom.lensW, geom.lensH) / 2 }} />
+        </span>
+      )}
     </div>
   );
 }

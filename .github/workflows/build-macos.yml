@@ -164,7 +164,7 @@ jobs:
           LP_UI_SHOT=1 "$APP/Contents/MacOS/$BIN" > "$LOG" 2>&1 &
           PID=$!
           taken=""
-          for i in $(seq 1 150); do
+          for i in $(seq 1 240); do
             sleep 1
             for v in $(grep -o '^\[ui\] view [a-z-]*' "$LOG" | awk '{print $3}'); do
               case " $taken " in *" $v "*) ;; *)
@@ -177,7 +177,7 @@ jobs:
             grep -q '^\[ui\] done' "$LOG" && break
           done
           kill $PID 2>/dev/null || true
-          cat "$LOG" | grep '^\[ui\]' | head -120
+          cat "$LOG" | grep "^\[ui\]" | head -400
           ls -la "$SHOTS"
           glass=$(grep -o 'glass state=[a-z]* supports=[a-z]*' "$LOG" | head -1)
           effect=$(grep -m1 '\.lib-side: effect' "$LOG" | sed 's/^\[ui\] *//')

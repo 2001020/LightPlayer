@@ -3657,7 +3657,9 @@ kbd {
   align-items: center;
   gap: 10px;
   min-height: 0;
-  padding: 6px 0;
+  /* Room for the lifted lens, which stands out past the pills. */
+  margin: 0 -8px;
+  padding: 6px 8px;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -3714,8 +3716,9 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-/* The views' pill: the selection is a lens that slides between icons and
-   lifts while pressed, as in the system's tab bars (LibraryPage RailNav). */
+/* The views' pill: the selection is a fill that slides between icons and,
+   pressed, a lens that lifts over them, as in the system's tab bars
+   (LibraryPage RailNav moves both by transform). */
 .rail-nav {
   position: relative;
   touch-action: none;
@@ -3732,26 +3735,48 @@ kbd {
 .rail-nav.pressed .rail-btn:hover:not(.on) {
   background: transparent;
 }
-.rail-lens {
+.rail-fill,
+.rail-lens-at {
   position: absolute;
+  top: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.rail-fill {
   z-index: 0;
   border-radius: 50%;
   background: var(--accent-soft);
-  pointer-events: none;
-  transition: top 0.38s var(--spring), transform 0.34s var(--spring), background 0.2s, box-shadow 0.2s;
+  transition: opacity 0.2s;
 }
-/* Lifted: a larger lens of clear glass (styles/glass.css: the system's own). */
-.rail-lens.pressed {
-  transform: scale(1.3);
+.rail-nav.pressed .rail-fill,
+.rail-nav.none .rail-fill {
+  opacity: 0;
+}
+/* Over the icons, so what it is made of (styles/glass.css: the system's
+   clear glass) bends them. Made once; pressing only shows it. */
+.rail-lens-at {
+  z-index: 2;
+}
+.rail-lens {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: scale(0.6);
   background: rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 8px 18px -8px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(2px) saturate(1.8) brightness(1.06);
   -webkit-backdrop-filter: blur(2px) saturate(1.8) brightness(1.06);
-  transition: top 0.1s var(--ease), transform 0.34s var(--spring), background 0.2s, box-shadow 0.2s;
+  transition: transform 0.36s var(--spring), opacity 0.16s;
+}
+.rail-nav.pressed .rail-lens {
+  opacity: 1;
+  transform: scale(1);
+  transition: transform 0.34s var(--spring), opacity 0.1s;
 }
 @media (prefers-reduced-motion: reduce) {
   .rail-lens,
-  .rail-lens.pressed {
+  .rail-nav.pressed .rail-lens {
     transition-duration: 0.01s;
   }
 }
