@@ -72,6 +72,7 @@ extension Color {
 struct RailView: View {
     @ObservedObject var model: RailModel
     let margin: CGFloat
+    static let lensOpacity = 0.8
 
     private func center(_ s: RailState, _ i: Int) -> CGFloat {
         CGFloat(s.pad + s.item / 2 + Double(i) * (s.item + s.gap))
@@ -128,12 +129,14 @@ struct RailView: View {
                 .glassEffect(.regular, in: .rect(cornerRadius: CGFloat(s.radius)))
                 .offset(x: margin, y: margin)
 
-            // At rest, a soft fill under the open item.
+            // At rest, a soft fill under the open item. It shows up on the
+            // item at once, never sliding there.
             Capsule()
                 .fill(accent.opacity(0.16))
                 .frame(width: item, height: item)
                 .offset(x: margin + (w - item) / 2, y: margin + rest - item / 2)
                 .opacity(model.pressed || model.active < 0 ? 0 : 1)
+                .transaction { $0.animation = nil }
 
             ForEach(Array(s.items.enumerated()), id: \.offset) { i, it in
                 Image(systemName: it.symbol)
@@ -151,7 +154,8 @@ struct RailView: View {
                 .frame(width: lensW, height: lensH)
                 .glassEffect(lensGlass, in: .capsule)
                 .scaleEffect(model.pressed ? 1 : 0.6)
-                .opacity(model.pressed ? 1 : 0)
+                // A little of the sharp icons below shows through: less blur.
+                .opacity(model.pressed ? RailView.lensOpacity : 0)
                 .offset(x: margin + (w - lensW) / 2, y: margin + lensY - lensH / 2)
                 .allowsHitTesting(false)
         }

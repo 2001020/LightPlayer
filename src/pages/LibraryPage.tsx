@@ -168,7 +168,7 @@ function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
  * The collapsed sidebar's views. The selection is a lens, as in the system's
  * tab bars: at rest a soft fill under the chosen item; pressed, a lens of the
  * system's clear glass lifts under the icons, follows the pointer and, let
- * go, settles on the nearest item and opens it.
+ * go, opens the nearest item, the fill showing on it at once.
  * The keyboard uses the buttons as usual.
  *
  * The fill and the lens move by transform only, from a spring stepped each
@@ -228,6 +228,16 @@ function RailNav() {
     paint(s.y);
     s.raf = requestAnimationFrame(step);
   };
+  /** Puts the fill (and the hidden lens) on an item at once. */
+  const snapTo = (to: number) => {
+    const s = spring.current;
+    cancelAnimationFrame(s.raf);
+    s.raf = 0;
+    s.placed = true;
+    s.to = s.y = to;
+    s.v = 0;
+    paint(to);
+  };
   const moveTo = (to: number) => {
     const s = spring.current;
     s.to = to;
@@ -261,11 +271,12 @@ function RailNav() {
     return () => ro.disconnect();
   }, []);
 
-  // At rest the fill glides to the open view (however it was opened).
+  // At rest the fill sits on the open view (however it was opened), shown
+  // there at once rather than sliding over.
   useLayoutEffect(() => {
     const g = geom;
     if (!g?.slots.length || pointer.current !== null) return;
-    moveTo(g.slots[Math.max(0, active)].top);
+    snapTo(g.slots[Math.max(0, active)].top);
   }, [geom, active]);
 
   const nearest = (top: number) => {
@@ -299,9 +310,9 @@ function RailNav() {
     window.setTimeout(() => (swallow.current = false), 80);
     const slots = geomRef.current!.slots;
     if (open && i !== active) {
-      moveTo(slots[i].top);
+      snapTo(slots[i].top);
       go({ view: NAV[i].view });
-    } else moveTo(slots[Math.max(0, active)].top);
+    } else snapTo(slots[Math.max(0, active)].top);
   };
 
   const target = pressed ? hot : active;
