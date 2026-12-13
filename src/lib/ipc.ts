@@ -1198,6 +1198,13 @@ async function mock<T>(cmd: string, args: Record<string, unknown> = {}): Promise
     }
     case "update_startup":
       return false as T;
+    case "glass_enable":
+      return false as T;
+    case "ui_shot":
+      return new URLSearchParams(location.search).get("shot") as T;
+    case "ui_log":
+      console.log(`[ui] ${String(args?.line)}`);
+      return undefined as T;
     case "update_cancel":
       mockUpdateCancel = true;
       return undefined as T;
@@ -1323,6 +1330,11 @@ export const api = {
   /** Downloads an update (progress: "update://progress"); returns the file path. */
   updateDownload: (asset: UpdateAsset, source: string) => call<string>("update_download", { asset, source }),
   updateCancel: () => call<void>("update_cancel"),
+  /** macOS 26+: lets WebKit draw the system's Liquid Glass; false where it can't. */
+  glassEnable: (on: boolean) => call<boolean>("glass_enable", { on }),
+  /** The CI screenshot run (LP_UI_SHOT), or null. */
+  uiShot: () => call<string | null>("ui_shot"),
+  uiLog: (line: string) => call<void>("ui_log", { line }),
   /** At launch: true when the last automatic install did not complete (also clears old downloads). */
   updateStartup: () => call<boolean>("update_startup"),
   /** Installs a downloaded update: the app quits and restarts as the new version. */

@@ -23,6 +23,7 @@ import { tip } from "./Tooltip";
 import { useSeason, useWeatherScene } from "../hooks";
 import { SEASON_LABELS } from "../core/season";
 import { UpdateSettings } from "./UpdateSettings";
+import { useGlass } from "../core/glass";
 import { isWindows, keys, TRAY } from "../lib/platform";
 import { LANGS, locale, systemLang, type LangSetting } from "../i18n";
 import { loadFont, UI_FONT_FAMILY } from "../lib/uiFont";
@@ -214,6 +215,23 @@ function FontRow() {
   );
 }
 
+/** macOS: the system's own Liquid Glass on the sidebar, toolbar and controls. */
+function GlassRow() {
+  const on = useSettings((s) => s.liquidGlass);
+  const state = useGlass((g) => g.state);
+  const hint =
+    state === "native"
+      ? "侧栏、工具栏和设置中的按钮使用系统原生的 Liquid Glass 材质"
+      : state === "unavailable"
+        ? "需要 macOS 26 或更高版本，当前系统不支持，已使用普通毛玻璃效果"
+        : "需要 macOS 26 或更高版本";
+  return (
+    <Row label="原生 Liquid Glass 效果" hint={hint}>
+      <Switch on={on} onChange={(liquidGlass) => useSettings.getState().set({ liquidGlass })} />
+    </Row>
+  );
+}
+
 function Appearance() {
   const s = useSettings();
   const weather = s.theme === "weather";
@@ -285,6 +303,7 @@ function Appearance() {
         <Seg value={s.playerStyle} options={[["classic", "经典"], ["flow", "Flow"]]} onChange={(playerStyle) => s.set({ playerStyle })} />
       </Row>
       {s.playerStyle === "classic" && <LayoutRow />}
+      {!isWindows && <GlassRow />}
       <Row label="主题色" hint="用于按钮、进度条、高亮歌词等">
         <div className="swatches">
           {ACCENT_PRESETS.map((c) => (
@@ -548,6 +567,7 @@ const SHORTCUTS: [string, string][] = [
   ["⌘← / ⌘→", "上一曲 / 下一曲"],
   ["⌘O", "打开文件"],
   ["⌘L", "媒体库"],
+  ["⌥⌘S", "显示或隐藏媒体库侧栏"],
   ["⌘,", "设置"],
   ["⇧⌘N", "开启 / 关闭无痕播放"],
   ["⌥⇧⌘P", "插件安全模式（临时停用所有插件）"],

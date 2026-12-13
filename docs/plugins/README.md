@@ -389,6 +389,7 @@ LightPlayer 的界面由 React 渲染，元素上的 class 名属于内部实现
 | 锚点 | 位置 |
 | --- | --- |
 | `titlebar` | 窗口顶部标题栏 |
+| `title-tools` | 标题栏右侧的工具按钮组（媒体库、打开文件、设置等） |
 | `main` | 标题栏与播放栏之间的主区域 |
 | `player` | 播放页（音频和视频） |
 | `now-playing` | 经典样式的音频播放区：封面 + 歌曲信息 |
@@ -425,6 +426,7 @@ LightPlayer 的界面由 React 渲染，元素上的 class 名属于内部实现
 | `comments` | 网易云评论面板 |
 | `library` | 媒体库页面 |
 | `library-sidebar` | 媒体库侧栏 |
+| `library-rail` | 媒体库侧栏收起后的图标栏 |
 | `library-main` | 媒体库内容区域 |
 | `track-table` | 歌曲列表 |
 | `settings` | 设置窗口 |
@@ -464,6 +466,7 @@ LightPlayer 的界面由 React 渲染，元素上的 class 名属于内部实现
 | `data-window` | `main` / `desktop-lyrics` | 主窗口或桌面歌词窗口 |
 | `data-platform` | `macos` / `windows` | 操作系统 |
 | `data-theme` | `light` / `dark` | 当前实际使用的明暗模式 |
+| `data-glass` | `native` / 无 | macOS 26 及以上，侧栏、工具按钮组和设置中的控件使用系统原生的 Liquid Glass 材质（`-apple-visual-effect`）；为 `native` 时这些元素没有自己的背景色，插件不要给它们加 `background` 或 `backdrop-filter`。设置中可以关闭 |
 | `data-bg` | `image` / `weather` / `season` / 无 | 背景是图片（自定义背景或封面）、天气动画、季节景色（1.6.14 起），还是纯色 |
 | `data-season` | `spring` / `summer` / `autumn` / `winter` / 无 | 季节主题下显示的季节；“自动”时按日期决定（1.6.14 起） |
 | `data-egg` | `happy-ending` / 无 | 彩蛋：在网易云播放《What do you want more than a Happy ending?》时为 `happy-ending`，整个界面换成这首歌的插画风格（1.6.12 起）；1.6.15 起需在设置中打开“是否激活彩蛋”（默认关闭） |

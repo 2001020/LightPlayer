@@ -93,7 +93,8 @@ jobs:
 
   build:
     name: Build .app / .dmg (Apple Silicon)
-    runs-on: macos-15
+    # macOS 26 SDK: the app gets the system's Liquid Glass (see src/core/glass.ts).
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       # The version the app reports and compares when checking for updates.
@@ -148,22 +149,40 @@ jobs:
         with:
           name: LightPlayer-macOS-arm64-app
           path: src-tauri/target/aarch64-apple-darwin/release/bundle/macos/LightPlayer.app.zip
-      - name: UI screenshot (best effort)
+      - name: UI screenshots and Liquid Glass check (best effort)
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           APP="$PWD/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/LightPlayer.app"
           SHOTS="$RUNNER_TEMP/shots"
+          LOG="$SHOTS/ui.log"
           mkdir -p "$SHOTS"
-          "$APP/Contents/MacOS/ffmpeg" -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 \
-            -f lavfi -i sine=frequency=440 -t 20 -c:v libx264 -pix_fmt yuv420p -c:a aac "$RUNNER_TEMP/test.mp4"
-          open -n "$APP" --args "$RUNNER_TEMP/test.mp4"
-          sleep 10
-          screencapture -x "$SHOTS/window.png"
-          sleep 4
-          screencapture -x "$SHOTS/window-later.png"
-          osascript -e 'quit app "LightPlayer"' || pkill -f LightPlayer.app || true
+          sw_vers
+          # The app walks through the library, the folded sidebar and Settings
+          # (light, summer and dark), printing "[ui] view <name>" for each.
+          BIN=$(/usr/libexec/PlistBuddy -c "Print CFBundleExecutable" "$APP/Contents/Info.plist")
+          LP_UI_SHOT=1 "$APP/Contents/MacOS/$BIN" > "$LOG" 2>&1 &
+          PID=$!
+          taken=""
+          for i in $(seq 1 150); do
+            sleep 1
+            for v in $(grep -o '^\[ui\] view [a-z-]*' "$LOG" | awk '{print $3}'); do
+              case " $taken " in *" $v "*) ;; *)
+                sleep 1.5
+                screencapture -x "$SHOTS/$v.png"
+                taken="$taken $v"
+                ;;
+              esac
+            done
+            grep -q '^\[ui\] done' "$LOG" && break
+          done
+          kill $PID 2>/dev/null || true
+          cat "$LOG" | grep '^\[ui\]' | head -120
           ls -la "$SHOTS"
+          glass=$(grep -o 'glass state=[a-z]* supports=[a-z]*' "$LOG" | head -1)
+          effect=$(grep -m1 '\.lib-side: effect' "$LOG" | sed 's/^\[ui\] *//')
+          os=$(sw_vers -productVersion)
+          echo "::notice title=Liquid Glass (macOS $os)::${glass:-no report}%0A${effect:-no sidebar probe}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

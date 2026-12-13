@@ -230,6 +230,11 @@ export function useKeyboard() {
         if (!ui.fullscreen) useUI.setState({ page: ui.page === "library" ? "player" : "library", overlay: null });
         return;
       }
+      if (mod && e.altKey && !e.shiftKey && e.code === "KeyS") {
+        e.preventDefault();
+        if (ui.page === "library" && !ui.overlay) s.set({ sidebarCollapsed: !s.sidebarCollapsed });
+        return;
+      }
       if (mod && e.shiftKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
         C.setPrivateMode(!s.privateMode);

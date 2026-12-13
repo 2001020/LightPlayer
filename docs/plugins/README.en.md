@@ -131,6 +131,7 @@ The main areas of the interface have a `data-lp` attribute; select them with `[d
 | Anchor | Where |
 | --- | --- |
 | `titlebar` | Title bar at the top of the window |
+| `title-tools` | The group of tool buttons on the right of the title bar (library, open file, settings and so on) |
 | `main` | The main area between the title bar and the playback bar |
 | `player` | Player page (audio and video) |
 | `now-playing` | The classic style's audio area: cover + song info |
@@ -167,6 +168,7 @@ The main areas of the interface have a `data-lp` attribute; select them with `[d
 | `comments` | NetEase comments panel |
 | `library` | Library page |
 | `library-sidebar` | Library sidebar |
+| `library-rail` | The library sidebar folded into a column of icons |
 | `library-main` | Library content area |
 | `track-table` | Song list |
 | `settings` | Settings window |
@@ -192,6 +194,7 @@ Attributes on the `<html>` element reflect the app's current state, so styles ca
 | `data-window` | `main` / `desktop-lyrics` | Main window or desktop lyrics window |
 | `data-platform` | `macos` / `windows` | Operating system |
 | `data-theme` | `light` / `dark` | The light/dark mode actually in use |
+| `data-glass` | `native` / none | On macOS 26 and later, the sidebar, the tool button group and the controls in Settings use the system's own Liquid Glass material (`-apple-visual-effect`); while it is `native` these elements have no background color of their own, so plugins should not give them a `background` or `backdrop-filter`. It can be turned off in Settings |
 | `data-bg` | `image` / `weather` / `season` / none | The background is an image (custom background or cover), the weather animation, the season scenery (since 1.6.14), or a plain color |
 | `data-season` | `spring` / `summer` / `autumn` / `winter` / none | The season shown by the season theme; the automatic one goes by the date (since 1.6.14) |
 | `data-egg` | `happy-ending` / none | An easter egg: `happy-ending` while "What do you want more than a Happy ending?" plays from NetEase, when the whole UI takes on the song's artwork (since 1.6.12); since 1.6.15 only with "Activate easter eggs" on in Settings (off by default) |

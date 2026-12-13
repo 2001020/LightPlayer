@@ -1,0 +1,141 @@
+/* Liquid Glass on macOS 26 and later: the system's own material, drawn by
+   WebKit (`-apple-visual-effect`). core/glass.ts adds this sheet only where
+   the property exists, and marks the page with :root[data-glass="native"].
+   A glass element draws no background of its own: the material is its
+   surface, shaped by its border-radius. */
+
+/* ---------------------------------------------------------------- surfaces */
+:root[data-glass="native"] .lib-side,
+:root[data-glass="native"] .rail-pill,
+:root[data-glass="native"] .title-tools {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  -apple-visual-effect: -apple-system-glass-material;
+}
+
+/* The sidebar floats as a glass panel over every background. */
+:root[data-glass="native"] .lib-side {
+  padding: 8px 6px;
+  border: none;
+  border-radius: 22px;
+}
+:root[data-glass="native"] .lib-side-foot,
+:root[data-glass="native"] .rail-pill .rail-sep {
+  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+}
+:root[data-glass="native"] .rail-pill .rail-sep {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+/* Selection inside glass: a soft lens of the accent, the way macOS marks it. */
+:root[data-glass="native"] .lib-side .lib-link.on,
+:root[data-glass="native"] .rail-btn.on,
+:root[data-glass="native"] .rail-btn.now {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+:root[data-glass="native"] .lib-side .lib-link:hover:not(.on),
+:root[data-glass="native"] .rail-btn:hover:not(.on),
+:root[data-glass="native"] .title-tools .icon-btn:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+:root[data-glass="native"] .lib-side .lib-link,
+:root[data-glass="native"] .rail-btn,
+:root[data-glass="native"] .title-tools .icon-btn {
+  color: var(--text);
+}
+:root[data-glass="native"] .lib-side .lib-link.on,
+:root[data-glass="native"] .rail-btn.on,
+:root[data-glass="native"] .rail-btn.now,
+:root[data-glass="native"] .title-tools .icon-btn.active {
+  color: var(--accent-text);
+}
+
+/* Text on glass reads on its own: no halo over pictures. */
+:root[data-glass="native"] .lib-side,
+:root[data-glass="native"] .title-tools {
+  text-shadow: none;
+}
+
+/* ---------------------------------------------------------------- settings and dialogs */
+:root[data-glass="native"] .dialog .btn:not(.primary):not(.ghost),
+:root[data-glass="native"] .dialog .seg,
+:root[data-glass="native"] .dialog select,
+:root[data-glass="native"] .dialog header .icon-btn,
+:root[data-glass="native"] .settings nav button.on,
+:root[data-glass="native"] .dialog .switch:not(.on) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -apple-visual-effect: -apple-system-glass-material;
+}
+
+/* Capsules, as buttons are on macOS 26. */
+:root[data-glass="native"] .dialog .btn,
+:root[data-glass="native"] .dialog select,
+:root[data-glass="native"] .dialog .seg,
+:root[data-glass="native"] .dialog .seg button {
+  border-radius: 999px;
+}
+:root[data-glass="native"] .dialog .btn {
+  padding: 0 14px;
+}
+:root[data-glass="native"] .dialog .btn.small {
+  padding: 0 11px;
+}
+:root[data-glass="native"] .dialog .btn:not(.primary):not(.ghost):hover {
+  background: transparent;
+  filter: brightness(1.04);
+}
+:root[data-glass="native"] .dialog .btn.danger {
+  color: var(--danger);
+}
+
+/* Segmented controls: a glass track, the chosen segment a tinted lens. */
+:root[data-glass="native"] .dialog .seg {
+  padding: 3px;
+}
+:root[data-glass="native"] .dialog .seg button.on {
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+  box-shadow: none;
+  color: var(--text);
+}
+
+/* Pop-up menus: a glass capsule with its own chevron. */
+:root[data-glass="native"] .dialog select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 6px 30px 6px 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 9l5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+:root[data-glass="native"] .dialog select:focus {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* The settings tabs: the open one sits on glass. */
+:root[data-glass="native"] .settings nav button {
+  border-radius: 999px;
+}
+:root[data-glass="native"] .settings nav button.on {
+  color: var(--accent-text);
+}
+
+/* Switches: the track is glass while off, the accent while on. */
+:root[data-glass="native"] .dialog .switch {
+  width: 40px;
+  height: 24px;
+}
+:root[data-glass="native"] .dialog .switch::after {
+  top: 3px;
+  left: 3px;
+}
+
+/* The close button: a round glass button, as on macOS 26 sheets. */
+:root[data-glass="native"] .dialog header .icon-btn {
+  width: 30px;
+  height: 30px;
+}

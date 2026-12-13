@@ -100,6 +100,10 @@ export interface Settings {
   playerStyle: "classic" | "flow";
   /** Height (px) the user gave the local playlists in the library sidebar; null: as tall as they are. */
   sidebarPlaylistsHeight: number | null;
+  /** The library sidebar is folded into a column of icons. */
+  sidebarCollapsed: boolean;
+  /** macOS 26+: buttons, the sidebar and settings controls use the system's Liquid Glass. */
+  liquidGlass: boolean;
   /** A video keeps playing when its window is closed to the background. */
   videoInBackground: boolean;
   /** Play the next item when a song / a video ends ("single" mode repeats regardless). */
@@ -192,6 +196,8 @@ export const defaultSettings: Settings = {
   videoInBackground: false,
   netease: { enabled: false, quality: "exhigh" },
   sidebarPlaylistsHeight: null,
+  sidebarCollapsed: false,
+  liquidGlass: true,
   playerStyle: "classic",
   autoNextAudio: true,
   autoNextVideo: false,

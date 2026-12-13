@@ -14,6 +14,8 @@ export interface MenuItem {
   /** Nested items shown in a submenu. */
   children?: MenuItem[];
   separator?: boolean;
+  /** The label is a name (a playlist's), not interface text to translate. */
+  raw?: boolean;
 }
 
 interface MenuState {
@@ -28,6 +30,11 @@ export function openMenu(e: ReactMouseEvent | MouseEvent, items: MenuItem[]) {
   e.preventDefault();
   e.stopPropagation();
   useMenu.setState({ x: e.clientX, y: e.clientY, items });
+}
+
+/** Opens the menu at a point (e.g. beside the button that asked for it). */
+export function openMenuAt(x: number, y: number, items: MenuItem[]) {
+  useMenu.setState({ x, y, items });
 }
 
 export const sep: MenuItem = { label: "", separator: true };
@@ -78,7 +85,9 @@ function MenuList({ items, x, y, flipX }: { items: MenuItem[]; x: number; y: num
             }}
           >
             {it.icon ? <Icon name={it.icon} size={16} /> : <span style={{ width: 16 }} />}
-            <span className="grow">{it.label}</span>
+            <span className="grow" data-lp-raw={it.raw ? "" : undefined}>
+              {it.label}
+            </span>
             {it.children && <Icon name="chevronRight" size={14} />}
           </div>
         ),

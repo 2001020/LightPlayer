@@ -14,7 +14,8 @@ import {
   shuffleTracks,
 } from "../core/library/actions";
 import { derive, filterTracks, playlistTracks, UNKNOWN_ALBUM, UNKNOWN_ARTIST, type Album, type Artist } from "../core/library/views";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon, NeteaseLogo, type IconName } from "../components/Icon";
+import { openMenuAt, sep, type MenuItem } from "../components/ContextMenu";
 import { Thumb, TrackTable } from "../components/TrackTable";
 import { tip } from "../components/Tooltip";
 import { formatTime, stem } from "../lib/format";
@@ -38,6 +39,13 @@ const NAV: { view: "songs" | "albums" | "artists" | "videos" | "favorites" | "re
 ];
 
 const go = (nav: LibraryNav) => useLibrary.setState({ nav, query: "" });
+
+/** A sidebar entry is lit for its own view and for the pages opened from it. */
+const isActive = (nav: LibraryNav, v: string) =>
+  nav.view === v || (nav.view === "album" && nav.from === v) || (nav.view === "artist" && v === "artists");
+
+const newAndGo = () => void newPlaylist().then((id) => id && go({ view: "playlist", id }));
+const importAndGo = () => void importFolderAsPlaylist().then((id) => id && go({ view: "playlist", id }));
 
 function totalDuration(tracks: LibraryTrack[]) {
   const s = tracks.reduce((a, t) => a + (t.duration ?? 0), 0);
@@ -74,8 +82,7 @@ function Sidebar() {
   const split = useSettings((s) => s.sidebarPlaylistsHeight);
   const neOn = useSettings((s) => s.netease.enabled);
   const localRef = useRef<HTMLDivElement>(null);
-  const active = (v: string) =>
-    nav.view === v || (nav.view === "album" && nav.from === v) || (nav.view === "artist" && v === "artists");
+  const active = (v: string) => isActive(nav, v);
   return (
     <aside className="lib-side" data-lp="library-sidebar">
       <NowPlayingVideo />
@@ -90,10 +97,10 @@ function Sidebar() {
       <div className="lib-group">
         <span>歌单</span>
         <div className="acts">
-          <button className="icon-btn small" onClick={() => void importFolderAsPlaylist().then((id) => id && go({ view: "playlist", id }))} {...tip("导入文件夹为歌单")}>
+          <button className="icon-btn small" onClick={importAndGo} {...tip("导入文件夹为歌单")}>
             <Icon name="folderPlus" size={16} />
           </button>
-          <button className="icon-btn small" onClick={() => void newPlaylist().then((id) => id && go({ view: "playlist", id }))} {...tip("新建歌单")}>
+          <button className="icon-btn small" onClick={newAndGo} {...tip("新建歌单")}>
             <Icon name="plus" size={16} />
           </button>
         </div>
@@ -115,7 +122,7 @@ function Sidebar() {
         {!playlists.length && (
           <div className="lib-hint">
             还没有歌单。
-            <button className="link" onClick={() => void importFolderAsPlaylist().then((id) => id && go({ view: "playlist", id }))}>
+            <button className="link" onClick={importAndGo}>
               导入文件夹为歌单
             </button>
           </div>
@@ -139,6 +146,90 @@ function Sidebar() {
         <button className="lib-link" onClick={() => useUI.setState({ overlay: "libraryFolders" })}>
           <Icon name="folder" size={17} />
           管理文件夹
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+/** Opens a menu to the right of the rail button that was clicked. */
+function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
+  const r = e.currentTarget.getBoundingClientRect();
+  openMenuAt(r.right + 10, r.top - 6, items);
+}
+
+/**
+ * The sidebar folded away: a column of icons on glass, like the sidebar
+ * pickers of macOS. Playlists and NetEase Cloud Music open as menus.
+ */
+function SidebarRail() {
+  const nav = useLibrary((s) => s.nav);
+  const playlists = useLibrary((s) => s.data.playlists);
+  const progress = useLibrary((s) => s.progress);
+  const neOn = useSettings((s) => s.netease.enabled);
+  const account = useNetease((s) => s.account);
+  const nePlaylists = useNetease((s) => s.playlists);
+  const video = usePlayer((s) => s.media?.kind === "video");
+  useEffect(() => {
+    if (neOn && account === undefined) void refreshNetease();
+  }, [neOn, account]);
+
+  const playlistMenu = (): MenuItem[] => [
+    ...playlists.map((p): MenuItem => ({ label: p.name, raw: true, icon: "playlist", onClick: () => go({ view: "playlist", id: p.id }) })),
+    ...(playlists.length ? [sep] : []),
+    { label: "新建歌单", icon: "plus", onClick: newAndGo },
+    { label: "导入文件夹为歌单", icon: "folderPlus", onClick: importAndGo },
+  ];
+  const neteaseMenu = (): MenuItem[] => {
+    if (account === null) return [{ label: "登录", icon: "user", onClick: () => useUI.setState({ overlay: "neteaseLogin" }) }];
+    if (!account) return [{ label: "正在加载…", disabled: true }];
+    return [
+      { label: "每日推荐", icon: "sun", onClick: () => go({ view: "netease", list: "daily" }) },
+      { label: "搜索", icon: "search", onClick: () => go({ view: "netease", list: "search" }) },
+      ...(nePlaylists.length ? [sep] : []),
+      ...nePlaylists.map(
+        (p): MenuItem => ({
+          label: p.liked ? "我喜欢的音乐" : p.name,
+          raw: !p.liked,
+          icon: p.liked ? "heart" : "playlist",
+          onClick: () => go({ view: "netease", list: `pl:${p.id}` }),
+        }),
+      ),
+      sep,
+      { label: "刷新歌单", icon: "refresh", onClick: () => void refreshNetease() },
+    ];
+  };
+  const pct = progress?.total ? Math.round((progress.done / progress.total) * 100) : 0;
+
+  return (
+    <aside className="lib-rail" data-lp="library-rail">
+      {video && (
+        <div className="rail-pill">
+          <button className="rail-btn now" onClick={() => useUI.setState({ page: "player" })} {...tip("返回视频播放页", "⌘L")}>
+            <Icon name="film" size={18} />
+          </button>
+        </div>
+      )}
+      <div className="rail-pill">
+        {NAV.map((n) => (
+          <button key={n.view} className={`rail-btn ${isActive(nav, n.view) ? "on" : ""}`} onClick={() => go({ view: n.view })} {...tip(n.label)}>
+            <Icon name={n.icon} size={18} />
+          </button>
+        ))}
+      </div>
+      <div className="rail-pill">
+        <button className={`rail-btn ${nav.view === "playlist" ? "on" : ""}`} onClick={(e) => menuBeside(e, playlistMenu())} {...tip("歌单")}>
+          <Icon name="playlist" size={18} />
+        </button>
+        {neOn && (
+          <button className={`rail-btn ne ${nav.view === "netease" ? "on" : ""}`} onClick={(e) => menuBeside(e, neteaseMenu())} {...tip("网易云音乐")}>
+            <NeteaseLogo size={19} />
+          </button>
+        )}
+        <span className="rail-sep" />
+        <button className="rail-btn" onClick={() => useUI.setState({ overlay: "libraryFolders" })} {...tip(progress ? "正在扫描" : "管理文件夹")}>
+          <Icon name="folder" size={18} />
+          {progress && <span className="rail-scan" style={{ "--p": `${pct}%` } as React.CSSProperties} />}
         </button>
       </div>
     </aside>
@@ -674,6 +765,7 @@ export function LibraryPage() {
   const data = useLibrary((s) => s.data);
   const loaded = useLibrary((s) => s.loaded);
   const nav = useLibrary((s) => s.nav);
+  const collapsed = useSettings((s) => s.sidebarCollapsed);
   const d = useMemo(() => derive(data), [data]);
 
   useEffect(() => {
@@ -742,8 +834,8 @@ export function LibraryPage() {
   }
 
   return (
-    <div className="library-page" data-lp="library">
-      <Sidebar />
+    <div className={`library-page ${collapsed ? "collapsed" : ""}`} data-lp="library">
+      {collapsed ? <SidebarRail /> : <Sidebar />}
       <section className="lib-main panel" data-lp="library-main">
         {libraryEmpty && nav.view !== "playlist" && nav.view !== "netease" && nav.view !== "listening" ? (
           <>
