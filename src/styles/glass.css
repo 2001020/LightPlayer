@@ -115,6 +115,11 @@
 :root[data-glass="native"] .rail-fill {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
+/* The native pill is drawn over this one (core/nativeRail): this one keeps
+   its place and the keyboard, unseen. */
+:root[data-glass="native"] .rail-nav.native {
+  opacity: 0;
+}
 :root[data-glass="native"] .rail-lens {
   background: transparent;
   box-shadow: none;

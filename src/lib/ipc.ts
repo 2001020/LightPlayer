@@ -1200,6 +1200,10 @@ async function mock<T>(cmd: string, args: Record<string, unknown> = {}): Promise
       return false as T;
     case "glass_enable":
       return false as T;
+    case "native_rail_available":
+      return false as T;
+    case "native_rail_update":
+      return undefined as T;
     case "ui_shot":
       return new URLSearchParams(location.search).get("shot") as T;
     case "ui_log":
@@ -1332,6 +1336,8 @@ export const api = {
   updateCancel: () => call<void>("update_cancel"),
   /** macOS 26+: lets WebKit draw the system's Liquid Glass; false where it can't. */
   glassEnable: (on: boolean) => call<boolean>("glass_enable", { on }),
+  nativeRailAvailable: () => call<boolean>("native_rail_available"),
+  nativeRailUpdate: (state: string) => call<void>("native_rail_update", { state }),
   /** The CI screenshot run (LP_UI_SHOT), or null. */
   uiShot: () => call<string | null>("ui_shot"),
   uiLog: (line: string) => call<void>("ui_log", { line }),

@@ -8,6 +8,7 @@ import { useUI } from "../stores/player";
 import { glassSupported, useGlass } from "./glass";
 import { openMenuAt, sep } from "../components/ContextMenu";
 import { useLibrary } from "../stores/library";
+import { nativeRailAvailable, railDebug } from "./nativeRail";
 
 const HOLD_MS = 5000;
 const SETTLE_MS = 1500;
@@ -54,6 +55,15 @@ function closePopups() {
  * icons, holding it there.
  */
 function startRailDrag() {
+  const pill = document.querySelector(".rail-nav.native");
+  if (pill) {
+    // The native pill: hold its lens halfway between the second and third items.
+    const p = pill.getBoundingClientRect();
+    const [, b1, b2] = [...pill.querySelectorAll(".rail-btn")].map((b) => b.getBoundingClientRect());
+    if (b2) railDebug.hold = (b1.top + b1.height / 2 + b2.top + b2.height / 2) / 2 - p.top;
+    railDebug.variant = "clear";
+    return;
+  }
   const btns = [...document.querySelectorAll(".rail-nav .rail-btn")];
   const btn = document.querySelector(".rail-nav .rail-btn.on");
   if (!btn || btns.length < 3) return;
@@ -68,6 +78,10 @@ function startRailDrag() {
 
 /** The held lens with the regular glass in place of the clear one, to compare. */
 function railLensRegular(on: boolean) {
+  if (railDebug.hold !== undefined) {
+    railDebug.variant = on ? "regular" : "clear";
+    return;
+  }
   const lens = document.querySelector(".rail-lens") as HTMLElement | null;
   if (!lens) return;
   if (on) lens.style.setProperty("-apple-visual-effect", "-apple-system-glass-material");
@@ -76,6 +90,8 @@ function railLensRegular(on: boolean) {
 
 function endRailDrag() {
   railLensRegular(false);
+  railDebug.hold = undefined;
+  railDebug.variant = undefined;
   document.querySelector(".rail-nav")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true }));
 }
 
@@ -124,6 +140,7 @@ export async function runUiShot() {
   log(`glass state=${useGlass.getState().state} supports=${glassSupported()}`);
   log(`agent ${navigator.userAgent}`);
   log(`clear glass supports=${CSS.supports("-apple-visual-effect", "-apple-system-glass-material-clear")}`);
+  log(`native rail available=${await nativeRailAvailable()}`);
   const set = useSettings.getState().set;
   set({ netease: { ...useSettings.getState().netease, enabled: true }, sidebarCollapsed: false });
   const pass = (theme: ThemeMode): [string, () => void][] => [
@@ -134,6 +151,7 @@ export async function runUiShot() {
     [`${theme}-rail`, () => (closePopups(), set({ sidebarCollapsed: true }))],
     [`${theme}-rail-drag`, startRailDrag],
     [`${theme}-rail-drag-regular`, () => railLensRegular(true)],
+    [`${theme}-rail-drag-container`, () => void (railDebug.variant = railDebug.hold !== undefined ? "container" : undefined)],
     [`${theme}-settings-appearance`, () => (endRailDrag(), useUI.setState({ overlay: "settings", settingsTab: "appearance" }))],
     [`${theme}-settings-playback`, () => useUI.setState({ settingsTab: "playback" })],
     [`${theme}-player`, () => useUI.setState({ overlay: null, page: "player" })],
@@ -145,6 +163,8 @@ export async function runUiShot() {
       if (document.querySelector(sel.split("::")[0])) log(`  ${probe(sel)}`);
     }
     const lens = document.querySelector(".rail-lens") as HTMLElement | null;
+    const nativePill = document.querySelector(".rail-nav.native");
+    if (nativePill) log(`  native rail on hold=${railDebug.hold ?? "-"} variant=${railDebug.variant ?? "-"}`);
     if (lens) log(`  rail lens at=${(lens.parentElement as HTMLElement).style.transform} opacity=${getComputedStyle(lens).opacity}`);
     const bar = document.querySelector(".transport")?.getBoundingClientRect();
     if (bar) log(`  transport bottom=${Math.round(bar.bottom)} window=${innerHeight}`);

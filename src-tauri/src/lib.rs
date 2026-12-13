@@ -14,6 +14,7 @@ mod nowplaying;
 mod file_assoc;
 mod fonts;
 mod glass;
+mod native_rail;
 mod server;
 mod tools;
 mod desktop_lyrics;
@@ -191,6 +192,8 @@ pub fn run() {
             glass::glass_enable,
             glass::ui_shot,
             glass::ui_log,
+            native_rail::native_rail_available,
+            native_rail::native_rail_update,
             lan::commands::lan_configure,
             lan::commands::lan_status,
             lan::commands::lan_discover,

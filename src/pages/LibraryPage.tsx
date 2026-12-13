@@ -26,16 +26,18 @@ import { usePlayer, useUI } from "../stores/player";
 import { useSettings } from "../stores/settings";
 import { ListeningView } from "../components/ListeningStats";
 import { TRASH } from "../lib/platform";
-import { joinParts } from "../i18n";
+import { joinParts, tr } from "../i18n";
+import { useNativeRail } from "../core/nativeRail";
 
-const NAV: { view: "songs" | "albums" | "artists" | "videos" | "favorites" | "recent" | "listening"; label: string; icon: IconName }[] = [
-  { view: "songs", label: "歌曲", icon: "music" },
-  { view: "albums", label: "专辑", icon: "album" },
-  { view: "artists", label: "艺术家", icon: "user" },
-  { view: "videos", label: "视频", icon: "film" },
-  { view: "favorites", label: "收藏", icon: "heart" },
-  { view: "recent", label: "最近播放", icon: "clock" },
-  { view: "listening", label: "听歌时长", icon: "chart" },
+/** The views, with their SF Symbols for the native rail (core/nativeRail). */
+const NAV: { view: "songs" | "albums" | "artists" | "videos" | "favorites" | "recent" | "listening"; label: string; icon: IconName; symbol: string }[] = [
+  { view: "songs", label: "歌曲", icon: "music", symbol: "music.note" },
+  { view: "albums", label: "专辑", icon: "album", symbol: "square.stack" },
+  { view: "artists", label: "艺术家", icon: "user", symbol: "person" },
+  { view: "videos", label: "视频", icon: "film", symbol: "film" },
+  { view: "favorites", label: "收藏", icon: "heart", symbol: "heart" },
+  { view: "recent", label: "最近播放", icon: "clock", symbol: "clock" },
+  { view: "listening", label: "听歌时长", icon: "chart", symbol: "chart.bar" },
 ];
 
 const go = (nav: LibraryNav) => useLibrary.setState({ nav, query: "" });
@@ -172,6 +174,10 @@ function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
  * The fill and the lens move by transform only, from a spring stepped each
  * frame: React renders on press, release and when the nearest item changes,
  * never per pointer move, and the glass is made once and only shown.
+ *
+ * With Liquid Glass on macOS 26 the system's own pill, lens and all, is laid
+ * over this one (core/nativeRail): page content can't be bent by the glass
+ * WebKit draws, only by the native one.
  */
 type RailGeom = { slots: { top: number; left: number; size: number }[]; lensW: number; lensH: number };
 
@@ -190,6 +196,13 @@ function RailNav() {
   const swallow = useRef(false);
   const spring = useRef({ y: 0, v: 0, to: 0, held: false, raf: 0, last: 0, placed: false });
   const active = NAV.findIndex((n) => isActive(nav, n.view));
+  // With Liquid Glass on macOS 26 a native pill is laid over this one.
+  useNativeRail(
+    pill,
+    NAV.map((n) => ({ symbol: n.symbol, label: tr(n.label) })),
+    active,
+    (i) => go({ view: NAV[i].view }),
+  );
 
   const paint = (y: number) => {
     const t = `translate3d(0, ${y.toFixed(2)}px, 0)`;
