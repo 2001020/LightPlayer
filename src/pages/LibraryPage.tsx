@@ -1,7 +1,7 @@
 // Media library: folders scanned recursively, played / dropped files,
 // favourites and user playlists, browsed by song, album, artist or video.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as C from "../core/controller";
 import {
   deletePlaylist,
@@ -163,9 +163,10 @@ function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
  * pickers of macOS. Playlists and NetEase Cloud Music open as menus.
  */
 /**
- * The collapsed sidebar's views. The selection is a lens: press anywhere on
- * the pill and drag, and it follows the pointer (as glass, with Liquid Glass)
- * and opens the view it is let go over. A plain click works as a button.
+ * The collapsed sidebar's views. The selection is a lens, as in the system's
+ * tab bars: pressing lifts it as clear glass over the item under the pointer,
+ * dragging moves it, and letting go settles it on the nearest item and opens
+ * that view. The keyboard uses the buttons as usual.
  */
 function RailNav() {
   const nav = useLibrary((s) => s.nav);
@@ -173,8 +174,8 @@ function RailNav() {
   const btns = useRef<(HTMLButtonElement | null)[]>([]);
   const [slots, setSlots] = useState<{ top: number; left: number; size: number }[]>([]);
   const [lensTop, setLensTop] = useState<number | null>(null);
-  const dragTop = useRef<number | null>(null);
-  const gesture = useRef<{ id: number; y0: number; moved: boolean } | null>(null);
+  const pressTop = useRef<number | null>(null);
+  const pointer = useRef<number | null>(null);
   const swallow = useRef(false);
   const active = NAV.findIndex((n) => isActive(nav, n.view));
 
@@ -190,54 +191,56 @@ function RailNav() {
 
   const nearest = (top: number) =>
     slots.reduce((best, s, i) => (Math.abs(s.top - top) < Math.abs(slots[best].top - top) ? i : best), 0);
-  const follow = (e: ReactPointerEvent) => {
-    const el = pill.current;
-    if (!el || !slots.length) return;
-    const y = e.clientY - el.getBoundingClientRect().top - el.clientTop - slots[0].size / 2;
-    const top = Math.max(slots[0].top, Math.min(slots[slots.length - 1].top, y));
-    dragTop.current = top;
+  /** The lens's top for a pointer at clientY, kept between the first and last item. */
+  const topAt = (clientY: number) => {
+    const el = pill.current!;
+    const y = clientY - el.getBoundingClientRect().top - el.clientTop - slots[0].size / 2;
+    return Math.max(slots[0].top, Math.min(slots[slots.length - 1].top, y));
+  };
+  const place = (top: number) => {
+    pressTop.current = top;
     setLensTop(top);
   };
-  const end = (go_: boolean) => {
-    const g = gesture.current;
-    gesture.current = null;
-    if (!g?.moved) return;
-    const top = dragTop.current;
-    dragTop.current = null;
+  const release = (open: boolean) => {
+    if (pointer.current === null) return;
+    pointer.current = null;
+    const top = pressTop.current;
+    pressTop.current = null;
     setLensTop(null);
+    // The click that follows the press: the view is already open.
     swallow.current = true;
     window.setTimeout(() => (swallow.current = false), 80);
-    if (go_ && top !== null) {
+    if (open && top !== null) {
       const i = nearest(top);
       if (i !== active) go({ view: NAV[i].view });
     }
   };
 
-  const target = lensTop !== null ? nearest(lensTop) : active;
-  const lens = lensTop !== null ? lensTop : active >= 0 ? slots[active]?.top : undefined;
+  const pressed = lensTop !== null;
+  const target = pressed ? nearest(lensTop) : active;
+  const lens = pressed ? lensTop : active >= 0 ? slots[active]?.top : undefined;
   return (
     <div
       ref={pill}
-      className={`rail-pill rail-nav ${lensTop !== null ? "dragging" : ""}`}
+      className={`rail-pill rail-nav ${pressed ? "pressed" : ""}`}
       onPointerDown={(e) => {
-        if (e.button === 0) gesture.current = { id: e.pointerId, y0: e.clientY, moved: false };
+        if (e.button !== 0 || !slots.length) return;
+        pointer.current = e.pointerId;
+        try {
+          pill.current?.setPointerCapture(e.pointerId);
+        } catch {
+          // A synthetic or already released pointer: follow it without capture.
+        }
+        // The lens lifts over the item pressed, then follows the pointer.
+        place(slots[nearest(topAt(e.clientY))].top);
       }}
       onPointerMove={(e) => {
-        const g = gesture.current;
-        if (!g || g.id !== e.pointerId) return;
-        if (!g.moved) {
-          if (Math.abs(e.clientY - g.y0) < 4) return;
-          g.moved = true;
-          try {
-            pill.current?.setPointerCapture(e.pointerId);
-          } catch {
-            // A synthetic or already released pointer: follow it without capture.
-          }
-        }
-        follow(e);
+        if (pointer.current !== e.pointerId) return;
+        place(topAt(e.clientY));
       }}
-      onPointerUp={() => end(true)}
-      onPointerCancel={() => end(false)}
+      onPointerUp={(e) => pointer.current === e.pointerId && release(true)}
+      onPointerCancel={(e) => pointer.current === e.pointerId && release(false)}
+      onLostPointerCapture={(e) => pointer.current === e.pointerId && release(true)}
       onClickCapture={(e) => {
         if (!swallow.current) return;
         swallow.current = false;
@@ -247,7 +250,7 @@ function RailNav() {
     >
       {lens !== undefined && slots.length > 0 && (
         <span
-          className={`rail-lens ${lensTop !== null ? "dragging" : ""}`}
+          className={`rail-lens ${pressed ? "pressed" : ""}`}
           style={{ top: lens, left: slots[0].left, width: slots[0].size, height: slots[0].size }}
         />
       )}

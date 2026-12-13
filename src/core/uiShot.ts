@@ -17,9 +17,10 @@ const log = (line: string) => void api.uiLog(line).catch(() => {});
 
 /** What the glass rules did to an element: its visual effect, background and radius. */
 function probe(selector: string): string {
-  const el = document.querySelector(selector);
+  const [sel, pseudo] = selector.split("::");
+  const el = document.querySelector(sel);
   if (!el) return `${selector}: absent`;
-  const cs = getComputedStyle(el);
+  const cs = getComputedStyle(el, pseudo ? `::${pseudo}` : null);
   return `${selector}: effect=${cs.getPropertyValue("-apple-visual-effect") || "none"} bg=${cs.backgroundColor} radius=${cs.borderRadius}`;
 }
 
@@ -69,6 +70,7 @@ export async function runUiShot() {
   for (let i = 0; i < 80 && useGlass.getState().state === "pending"; i++) await sleep(100);
   log(`glass state=${useGlass.getState().state} supports=${glassSupported()}`);
   log(`agent ${navigator.userAgent}`);
+  log(`clear glass supports=${CSS.supports("-apple-visual-effect", "-apple-system-glass-material-clear")}`);
   const set = useSettings.getState().set;
   set({ netease: { ...useSettings.getState().netease, enabled: true }, sidebarCollapsed: false });
   const pass = (theme: ThemeMode): [string, () => void][] => [
@@ -83,9 +85,11 @@ export async function runUiShot() {
   for (const [name, show] of [...pass("light"), ...pass("summer"), ...pass("dark")]) {
     show();
     await sleep(SETTLE_MS);
-    for (const sel of [".ctx-menu", ".popover", ".transport", ".lib-main", ".rail-lens", ".lib-side .lib-link.on", ".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
-      if (document.querySelector(sel)) log(`  ${probe(sel)}`);
+    for (const sel of [".ctx-menu", ".popover", ".transport::before", ".lib-main", ".rail-lens", ".lib-side .lib-link.on", ".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
+      if (document.querySelector(sel.split("::")[0])) log(`  ${probe(sel)}`);
     }
+    const bar = document.querySelector(".transport")?.getBoundingClientRect();
+    if (bar) log(`  transport bottom=${Math.round(bar.bottom)} window=${innerHeight}`);
     log(`view ${name}`);
     await sleep(HOLD_MS);
   }

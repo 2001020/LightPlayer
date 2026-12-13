@@ -8,7 +8,6 @@
 :root[data-glass="native"] .lib-side,
 :root[data-glass="native"] .rail-pill,
 :root[data-glass="native"] .title-tools,
-:root[data-glass="native"] .transport,
 :root[data-glass="native"] .lib-main {
   background: transparent;
   border-color: transparent;
@@ -18,11 +17,41 @@
   -apple-visual-effect: -apple-system-glass-material;
 }
 
+/* One corner radius for every glass rectangle (sidebar, library panel,
+   transport, menus); what sits inside is inset concentrically. */
+:root[data-glass="native"] {
+  --glass-radius: 22px;
+}
+:root[data-glass="native"] .lib-main {
+  border-radius: var(--glass-radius);
+}
+
+/* The transport bar: the glass is a layer of its own behind the controls.
+   On the bar itself the material would cover the bar's whole compositing
+   layer, which the play button's glow stretches down to the window's edge. */
+:root[data-glass="native"] .transport {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-radius: var(--glass-radius);
+}
+:root[data-glass="native"] .transport::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  -apple-visual-effect: -apple-system-glass-material;
+}
+
 /* The sidebar floats as a glass panel over every background. */
 :root[data-glass="native"] .lib-side {
   padding: 8px 6px;
   border: none;
-  border-radius: 22px;
+  border-radius: var(--glass-radius);
 }
 :root[data-glass="native"] .lib-side-foot,
 :root[data-glass="native"] .rail-pill .rail-sep {
@@ -46,7 +75,7 @@
 /* Concentric with the panel: the selection's corners are the sidebar's,
    less the 6px it is inset by. */
 :root[data-glass="native"] .lib-side .lib-link {
-  border-radius: 16px;
+  border-radius: calc(var(--glass-radius) - 6px);
 }
 :root[data-glass="native"] .lib-side .lib-link,
 :root[data-glass="native"] .rail-btn,
@@ -60,19 +89,21 @@
   color: var(--accent-text);
 }
 
-/* The rail's lens: the accent's tint at rest, real glass while dragged. */
+/* The rail's lens: the accent's tint at rest; lifted, the system's clear
+   glass (the frosted material where the clear one does not exist). */
 :root[data-glass="native"] .rail-nav .rail-btn.on {
   background: transparent;
 }
 :root[data-glass="native"] .rail-lens {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
-:root[data-glass="native"] .rail-lens.dragging {
+:root[data-glass="native"] .rail-lens.pressed {
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   -apple-visual-effect: -apple-system-glass-material;
+  -apple-visual-effect: -apple-system-glass-material-clear;
 }
 
 /* Text on glass reads on its own: no halo over pictures. */
@@ -98,18 +129,18 @@
 :root[data-glass="native"] .ctx-menu {
   padding: 5px;
   border: none;
-  border-radius: 16px;
+  border-radius: var(--glass-radius);
 }
 :root[data-glass="native"] .ctx-menu .item {
-  border-radius: 11px;
+  border-radius: calc(var(--glass-radius) - 5px);
 }
 :root[data-glass="native"] .popover {
   padding: 6px;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--glass-radius);
 }
 :root[data-glass="native"] .popover .item {
-  border-radius: 12px;
+  border-radius: calc(var(--glass-radius) - 6px);
 }
 :root[data-glass="native"] .popover.vol-pop {
   padding: 10px 0 6px;
