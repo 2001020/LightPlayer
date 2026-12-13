@@ -75,8 +75,34 @@ function railLensRegular(on: boolean) {
   else lens.style.removeProperty("-apple-visual-effect");
 }
 
+/**
+ * Experiments on the held lens, to find what keeps the system's glass from
+ * bending the icons: "solo" takes the pill's own glass away; "out" puts a
+ * clear glass of the lens's size outside the pill, over the same icons.
+ */
+function railLensTry(mode: "solo" | "out" | null) {
+  document.getElementById("lp-lens-try")?.remove();
+  document.getElementById("lp-lens-out")?.remove();
+  const lens = document.querySelector(".rail-lens") as HTMLElement | null;
+  if (lens) lens.style.visibility = mode === "out" ? "hidden" : "";
+  if (mode === "solo") {
+    const st = document.createElement("style");
+    st.id = "lp-lens-try";
+    st.textContent = `.rail-nav{isolation:auto!important;background:var(--panel-solid)!important}.rail-nav::before{-apple-visual-effect:none!important;display:none!important}`;
+    document.head.appendChild(st);
+  } else if (mode === "out" && lens) {
+    const r = lens.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.id = "lp-lens-out";
+    Object.assign(el.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: `${Math.min(r.width, r.height) / 2}px`, zIndex: "9999", pointerEvents: "none" });
+    el.style.setProperty("-apple-visual-effect", "-apple-system-glass-material-clear");
+    document.body.appendChild(el);
+  }
+}
+
 function endRailDrag() {
   railLensRegular(false);
+  railLensTry(null);
   document.querySelector(".rail-nav")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true }));
 }
 
@@ -135,6 +161,8 @@ export async function runUiShot() {
     [`${theme}-rail`, () => (closePopups(), set({ sidebarCollapsed: true }))],
     [`${theme}-rail-drag`, startRailDrag],
     [`${theme}-rail-drag-regular`, () => railLensRegular(true)],
+    [`${theme}-rail-drag-solo`, () => (railLensRegular(false), railLensTry("solo"))],
+    [`${theme}-rail-drag-out`, () => railLensTry("out")],
     [`${theme}-settings-appearance`, () => (endRailDrag(), useUI.setState({ overlay: "settings", settingsTab: "appearance" }))],
     [`${theme}-settings-playback`, () => useUI.setState({ settingsTab: "playback" })],
     [`${theme}-player`, () => useUI.setState({ overlay: null, page: "player" })],
