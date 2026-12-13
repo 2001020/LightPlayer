@@ -7,6 +7,7 @@ import { useSettings, type ThemeMode } from "../stores/settings";
 import { useUI } from "../stores/player";
 import { glassSupported, useGlass } from "./glass";
 import { openMenuAt, sep } from "../components/ContextMenu";
+import { useLibrary } from "../stores/library";
 
 const HOLD_MS = 5000;
 const SETTLE_MS = 1500;
@@ -47,6 +48,21 @@ function closePopups() {
   document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
 }
 
+/** Presses the rail's selection and drags it two icons down, holding it there. */
+function startRailDrag() {
+  const btn = document.querySelector(".rail-nav .rail-btn.on");
+  if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  const at = (type: string, y: number) =>
+    btn.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true, clientX: r.left + r.width / 2, clientY: y }));
+  at("pointerdown", r.top + r.height / 2);
+  for (let i = 1; i <= 8; i++) at("pointermove", r.top + r.height / 2 + i * 10);
+}
+
+function endRailDrag() {
+  document.querySelector(".rail-nav")?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, isPrimary: true }));
+}
+
 export async function runUiShot() {
   const mode = await api.uiShot().catch(() => null);
   if (!mode) return;
@@ -56,17 +72,18 @@ export async function runUiShot() {
   const set = useSettings.getState().set;
   set({ netease: { ...useSettings.getState().netease, enabled: true }, sidebarCollapsed: false });
   const pass = (theme: ThemeMode): [string, () => void][] => [
-    [`${theme}-library`, () => (useUI.setState({ page: "library", overlay: null }), set({ theme, sidebarCollapsed: false }))],
+    [`${theme}-library`, () => (useUI.setState({ page: "library", overlay: null }), useLibrary.setState({ nav: { view: "songs" } }), set({ theme, sidebarCollapsed: false }))],
     [`${theme}-menu`, showMenu],
     [`${theme}-popover`, showPopover],
     [`${theme}-rail`, () => (closePopups(), set({ sidebarCollapsed: true }))],
-    [`${theme}-settings-appearance`, () => useUI.setState({ overlay: "settings", settingsTab: "appearance" })],
+    [`${theme}-rail-drag`, startRailDrag],
+    [`${theme}-settings-appearance`, () => (endRailDrag(), useUI.setState({ overlay: "settings", settingsTab: "appearance" }))],
     [`${theme}-settings-playback`, () => useUI.setState({ settingsTab: "playback" })],
   ];
   for (const [name, show] of [...pass("light"), ...pass("summer"), ...pass("dark")]) {
     show();
     await sleep(SETTLE_MS);
-    for (const sel of [".ctx-menu", ".popover", ".lib-side .lib-link.on", ".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
+    for (const sel of [".ctx-menu", ".popover", ".transport", ".lib-main", ".rail-lens", ".lib-side .lib-link.on", ".lib-side", ".rail-pill", ".title-tools", ".dialog .seg", ".dialog .btn", ".dialog .switch", ".dialog select"]) {
       if (document.querySelector(sel)) log(`  ${probe(sel)}`);
     }
     log(`view ${name}`);

@@ -1,7 +1,7 @@
 // Media library: folders scanned recursively, played / dropped files,
 // favourites and user playlists, browsed by song, album, artist or video.
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import * as C from "../core/controller";
 import {
   deletePlaylist,
@@ -162,6 +162,112 @@ function menuBeside(e: React.MouseEvent<HTMLElement>, items: MenuItem[]) {
  * The sidebar folded away: a column of icons on glass, like the sidebar
  * pickers of macOS. Playlists and NetEase Cloud Music open as menus.
  */
+/**
+ * The collapsed sidebar's views. The selection is a lens: press anywhere on
+ * the pill and drag, and it follows the pointer (as glass, with Liquid Glass)
+ * and opens the view it is let go over. A plain click works as a button.
+ */
+function RailNav() {
+  const nav = useLibrary((s) => s.nav);
+  const pill = useRef<HTMLDivElement>(null);
+  const btns = useRef<(HTMLButtonElement | null)[]>([]);
+  const [slots, setSlots] = useState<{ top: number; left: number; size: number }[]>([]);
+  const [lensTop, setLensTop] = useState<number | null>(null);
+  const dragTop = useRef<number | null>(null);
+  const gesture = useRef<{ id: number; y0: number; moved: boolean } | null>(null);
+  const swallow = useRef(false);
+  const active = NAV.findIndex((n) => isActive(nav, n.view));
+
+  useLayoutEffect(() => {
+    const el = pill.current;
+    if (!el) return;
+    const measure = () => setSlots(btns.current.map((b) => ({ top: b?.offsetTop ?? 0, left: b?.offsetLeft ?? 0, size: b?.offsetHeight ?? 0 })));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const nearest = (top: number) =>
+    slots.reduce((best, s, i) => (Math.abs(s.top - top) < Math.abs(slots[best].top - top) ? i : best), 0);
+  const follow = (e: ReactPointerEvent) => {
+    const el = pill.current;
+    if (!el || !slots.length) return;
+    const y = e.clientY - el.getBoundingClientRect().top - el.clientTop - slots[0].size / 2;
+    const top = Math.max(slots[0].top, Math.min(slots[slots.length - 1].top, y));
+    dragTop.current = top;
+    setLensTop(top);
+  };
+  const end = (go_: boolean) => {
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g?.moved) return;
+    const top = dragTop.current;
+    dragTop.current = null;
+    setLensTop(null);
+    swallow.current = true;
+    window.setTimeout(() => (swallow.current = false), 80);
+    if (go_ && top !== null) {
+      const i = nearest(top);
+      if (i !== active) go({ view: NAV[i].view });
+    }
+  };
+
+  const target = lensTop !== null ? nearest(lensTop) : active;
+  const lens = lensTop !== null ? lensTop : active >= 0 ? slots[active]?.top : undefined;
+  return (
+    <div
+      ref={pill}
+      className={`rail-pill rail-nav ${lensTop !== null ? "dragging" : ""}`}
+      onPointerDown={(e) => {
+        if (e.button === 0) gesture.current = { id: e.pointerId, y0: e.clientY, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const g = gesture.current;
+        if (!g || g.id !== e.pointerId) return;
+        if (!g.moved) {
+          if (Math.abs(e.clientY - g.y0) < 4) return;
+          g.moved = true;
+          try {
+            pill.current?.setPointerCapture(e.pointerId);
+          } catch {
+            // A synthetic or already released pointer: follow it without capture.
+          }
+        }
+        follow(e);
+      }}
+      onPointerUp={() => end(true)}
+      onPointerCancel={() => end(false)}
+      onClickCapture={(e) => {
+        if (!swallow.current) return;
+        swallow.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+      }}
+    >
+      {lens !== undefined && slots.length > 0 && (
+        <span
+          className={`rail-lens ${lensTop !== null ? "dragging" : ""}`}
+          style={{ top: lens, left: slots[0].left, width: slots[0].size, height: slots[0].size }}
+        />
+      )}
+      {NAV.map((n, i) => (
+        <button
+          key={n.view}
+          ref={(b) => {
+            btns.current[i] = b;
+          }}
+          className={`rail-btn ${i === target ? "on" : ""}`}
+          onClick={() => go({ view: n.view })}
+          {...tip(n.label)}
+        >
+          <Icon name={n.icon} size={18} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SidebarRail() {
   const nav = useLibrary((s) => s.nav);
   const playlists = useLibrary((s) => s.data.playlists);
@@ -210,13 +316,7 @@ function SidebarRail() {
           </button>
         </div>
       )}
-      <div className="rail-pill">
-        {NAV.map((n) => (
-          <button key={n.view} className={`rail-btn ${isActive(nav, n.view) ? "on" : ""}`} onClick={() => go({ view: n.view })} {...tip(n.label)}>
-            <Icon name={n.icon} size={18} />
-          </button>
-        ))}
-      </div>
+      <RailNav />
       <div className="rail-pill">
         <button className={`rail-btn ${nav.view === "playlist" ? "on" : ""}`} onClick={(e) => menuBeside(e, playlistMenu())} {...tip("歌单")}>
           <Icon name="playlist" size={18} />

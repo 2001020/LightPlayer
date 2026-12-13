@@ -114,6 +114,18 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
   );
 }
 
+/** The download icon with its base line as a progress bar (pct 0 to 100). */
+export function DownloadProgressIcon({ pct, size = 20 }: { pct: number; size?: number }) {
+  const p = Math.max(0, Math.min(100, pct));
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 4v12M7 11l5 5 5-5" />
+      <path d="M4 20h16" opacity={0.25} />
+      {p > 0 && <path d="M4 20h16" pathLength={100} strokeDasharray={`${p} 200`} style={{ transition: "stroke-dasharray 0.3s ease" }} />}
+    </svg>
+  );
+}
+
 /** Circular "jump back / forward N seconds" icon with the step drawn inside. */
 export function SkipIcon({ dir, seconds, size = 28 }: { dir: "back" | "fwd"; seconds: number; size?: number }) {
   const back = dir === "back";

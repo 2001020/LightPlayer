@@ -3713,6 +3713,45 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* The views' pill: the selection is a lens that slides, and can be dragged,
+   from one icon to another (LibraryPage RailNav). */
+.rail-nav {
+  position: relative;
+  touch-action: none;
+}
+.rail-nav .rail-btn {
+  z-index: 1;
+}
+.rail-nav .rail-btn.on {
+  background: transparent;
+}
+.rail-nav.dragging .rail-btn:active {
+  transform: none;
+}
+.rail-nav.dragging .rail-btn:hover:not(.on) {
+  background: transparent;
+}
+.rail-lens {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  pointer-events: none;
+  transition: top 0.38s var(--spring), transform 0.25s var(--spring), box-shadow 0.2s;
+}
+.rail-lens.dragging {
+  transform: scale(1.14);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px) saturate(1.6);
+  -webkit-backdrop-filter: blur(6px) saturate(1.6);
+  transition: top 0.08s linear, transform 0.25s var(--spring), box-shadow 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-lens,
+  .rail-lens.dragging {
+    transition-duration: 0.01s;
+  }
+}
 /* Library scan progress around the folder icon. */
 .rail-scan {
   position: absolute;
@@ -5724,24 +5763,6 @@ html.desktop-lyrics #root {
 .update-btn.ready .update-dot {
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--bg);
-}
-/* Background download: a thin bar under the icon. */
-.update-mini {
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 4px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--track);
-  overflow: hidden;
-}
-.update-mini i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: currentColor;
-  transition: width 0.3s ease;
 }
 
 /* ---------------------------------------------------------------- LAN sync */

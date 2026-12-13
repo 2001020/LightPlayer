@@ -6,7 +6,7 @@ import { formatBytes } from "../lib/format";
 import { useUI } from "../stores/player";
 import { useSettings } from "../stores/settings";
 import { cancelUpdate, installUpdate, openReleasePage, skipUpdate, startUpdate, useUpdater, type UpdateProgress } from "../stores/updater";
-import { Icon } from "./Icon";
+import { DownloadProgressIcon, Icon } from "./Icon";
 import { tip } from "./Tooltip";
 import { locale, releaseNotesFor, tr, useUILang } from "../i18n";
 
@@ -219,13 +219,13 @@ export function UpdateButton() {
     status === "downloading" ? `正在后台下载新版本 ${version}（${pct}%）` : status === "ready" ? `新版本 ${version} 已下载，点击安装` : `有新版本 ${version}，点击更新`;
   return (
     <button className={`icon-btn update-btn ${status}`} onClick={() => useUI.setState({ overlay: "update" })} {...tip(label)}>
-      <Icon name="download" />
       {status === "downloading" ? (
-        <span className="update-mini">
-          <i style={{ width: `${pct}%` }} />
-        </span>
+        <DownloadProgressIcon pct={pct} />
       ) : (
-        <span className="update-dot" />
+        <>
+          <Icon name="download" />
+          <span className="update-dot" />
+        </>
       )}
     </button>
   );
